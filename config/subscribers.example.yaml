@@ -1,0 +1,13 @@
+# 複製為 subscribers.yaml 後，填入真實資料；真實名單不納入版控。
+# recipient_id 必須是 Messaging API ID，不是 LINE App 的好友搜尋 ID。
+# 以下全部為假資料；active: true 啟用，false 暫停（不加引號）。
+# access token 仍從 .env 讀取，不要寫入此檔。
+subscribers:
+  - name: "範例收件人"
+    oa_basic_id: "@example"
+    recipient_id: "U_REPLACE_WITH_REAL_USER_ID"
+    active: false
+  - name: "範例群組"
+    oa_basic_id: "@example"
+    recipient_id: "C_REPLACE_WITH_REAL_GROUP_ID"
+    active: false

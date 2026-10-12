@@ -24,7 +24,9 @@
 ```text
 ai_weather_report/
 ├── config/
-│   └── config.json                    # 地點、字型設定
+│   ├── config.json                    # 地點、字型設定
+│   ├── subscribers.example.yaml       # LINE 收件名單範例（假資料）
+│   └── subscribers.yaml               # 真實收件名單（本地，不納入版控）
 ├── output/                            # 執行後自動產出（不納入版控）
 │   ├── weather_report.png             # 7 日圖表
 │   ├── weather_analysis_蘆洲區.txt
@@ -94,6 +96,13 @@ CWA_SKIP_SSL_VERIFY=true   # 若遇到 SSL 驗證失敗可啟用
 ---
 
 ## 使用方式
+
+先將 `config/subscribers.example.yaml` 複製為 `config/subscribers.yaml`，再填入真實收件資料。真實名單已加入 `.gitignore`，僅範例檔納入版控。可直接增刪收件人；`active: true` 啟用、`active: false` 暫停（不加引號）。範例預設全部停用，請填妥資料後再啟用。官方帳號的 access token 仍從 `.env` 讀取。
+
+```bash
+python scripts/send_weather_report.py --dry-run
+python scripts/send_weather_report.py --subscribers config/subscribers.yaml
+```
 
 ```bash
 python scripts/weather.py

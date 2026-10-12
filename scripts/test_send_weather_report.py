@@ -19,8 +19,15 @@ class SendingTests(unittest.TestCase):
             image.write_bytes(b"image")
             (root / f"{day}_090000_v001.png").write_bytes(b"older-version")
             (root / "19990101_080000_v999.png").write_bytes(b"old-date")
-            subscribers = root / "subscribers.json"
-            subscribers.write_text(json.dumps({"subscribers": [{"oa_basic_id": "@test", "recipient_id": "Utest"}]}))
+            subscribers = root / "subscribers.yaml"
+            subscribers.write_text(
+                'subscribers:\n'
+                '  - oa_basic_id: "@test"\n'
+                '    recipient_id: Utest\n'
+                '    active: true\n'
+                '  - oa_basic_id: "@test"\n'
+                '    recipient_id: Udisabled\n'
+                '    active: false\n', encoding="utf-8")
             env = root / ".env"
             env.write_text("LINE_CHANNEL_ACCESS_TOKEN_TEST=fake-token\n")
             args = argparse.Namespace(media=root, subscribers=subscribers, env=env,
@@ -31,6 +38,7 @@ class SendingTests(unittest.TestCase):
             with patch.object(sender.requests, "get", return_value=response), patch.object(sender.requests, "post", return_value=response) as post:
                 self.assertEqual(sender.run(args), 0)
                 self.assertEqual(post.call_count, 1)
+                self.assertEqual(post.call_args.kwargs["json"]["to"], "Utest")
                 state = json.loads(args.history.read_text())
                 self.assertEqual(state["reports"][image.name]["attempts"][0]["status"], "accepted")
                 with patch.object(sender.sys.stdin, "isatty", return_value=True), patch("builtins.input", return_value="n"):
@@ -49,6 +57,19 @@ class SendingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             with self.assertRaises(ValueError):
                 sender.latest_image(Path(temporary), "20261005")
+
+    def test_invalid_subscribers(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "subscribers.yaml"
+            for content in (
+                'subscribers: [',
+                'subscribers: null',
+                'subscribers:\n  - oa_basic_id: "@test"\n    recipient_id: Utest\n    active: "false"',
+            ):
+                with self.subTest(content=content):
+                    path.write_text(content, encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        sender.load_subscribers(path)
 
 
 if __name__ == "__main__":

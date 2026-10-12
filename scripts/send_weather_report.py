@@ -10,28 +10,31 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 LINE_ROOT = Path(r"D:\Tools\LINE_Automation\line-oa-archive")
 TAIWAN = timezone(timedelta(hours=8))
 
-# 直接在這裡增刪收件人；recipient_id 必須是 Messaging API ID，
-# 不是 LINE App 裡用來搜尋好友的 LINE ID。
-# oa_basic_id 指定發送用的官方帳號，access token 仍從 .env 讀取。
-SUBSCRIBERS = [
-    {
-        "name": "楊翔志 Bruce",
-        "oa_basic_id": "@532gwhyz",
-        "recipient_id": "U366d133e3b2da4567abe4d5f86311436",
-        "active": True,  # 改成 False 可暫停發送給這位收件人。
-    },
-    {
-        "name": "家人",
-        "oa_basic_id": "@532gwhyz",
-        "recipient_id": "C64b86c669aa2ec2cc1874b487fd46ca9",
-        "active": False,  # 改成 True 可恢復發送給這位收件人。
-    },
-]
+SUBSCRIBERS_PATH = ROOT / "config" / "subscribers.yaml"
+
+
+def load_subscribers(path):
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
+    except yaml.YAMLError as error:
+        raise ValueError(f"名單 YAML 格式錯誤：{path}") from error
+    if not isinstance(data, dict) or not isinstance(data.get("subscribers"), list):
+        raise ValueError("名單必須包含 subscribers 清單")
+    for index, subscriber in enumerate(data["subscribers"], start=1):
+        if not isinstance(subscriber, dict):
+            raise ValueError(f"第 {index} 位收件人必須是欄位對照表")
+        for field in ("oa_basic_id", "recipient_id"):
+            if not isinstance(subscriber.get(field), str) or not subscriber[field].strip():
+                raise ValueError(f"第 {index} 位收件人的 {field} 必須是非空字串")
+        if "active" in subscriber and not isinstance(subscriber["active"], bool):
+            raise ValueError(f"第 {index} 位收件人的 active 必須是 true 或 false（不加引號）")
+    return data["subscribers"]
 
 
 def latest_image(directory, day):
@@ -67,11 +70,7 @@ def run(args):
     day = datetime.now(TAIWAN).strftime("%Y%m%d")
     image = latest_image(args.media, day)
     url = args.base_url.rstrip("/") + "/weather/" + image.name
-    subscribers = (
-        json.loads(args.subscribers.read_text(encoding="utf-8-sig"))["subscribers"]
-        if args.subscribers is not None
-        else SUBSCRIBERS
-    )
+    subscribers = load_subscribers(args.subscribers)
     credentials = read_env(args.env)
     recipients = {}
     for subscriber in subscribers:
@@ -151,7 +150,8 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--media", type=Path, default=LINE_ROOT / "media" / "weather")
-    parser.add_argument("--subscribers", type=Path, help="改用指定 JSON 名單；預設使用腳本內的 SUBSCRIBERS")
+    parser.add_argument("--subscribers", type=Path, default=SUBSCRIBERS_PATH,
+                        help="指定 YAML 名單；預設使用 config/subscribers.yaml")
     parser.add_argument("--env", type=Path, default=LINE_ROOT / ".env")
     parser.add_argument("--base-url", default="https://reports.stack-base.com/media")
     parser.add_argument("--history", type=Path, default=ROOT / "output" / "weather_send_history.json")
