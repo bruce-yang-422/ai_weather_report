@@ -101,6 +101,27 @@ CWA_SKIP_SSL_VERIFY=true   # 若遇到 SSL 驗證失敗可啟用
 
 ## 使用方式
 
+### C# Windows 免安裝版
+
+C# 版位於 `WeatherReport.CSharp/`，桌面介面使用 Avalonia UI，可獨立執行。Windows x64 的單檔輸出位置是
+`WeatherReport.CSharp/publish/WeatherReport.exe`。開發機可用 .NET 10 SDK 重新封裝：
+
+```powershell
+dotnet publish .\WeatherReport.CSharp\WeatherReport.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -o .\WeatherReport.CSharp\publish
+```
+
+1. 開啟 EXE，從側欄「匯入／匯出」匯入現有的 `config/config.json`。也可參考 `WeatherReport.CSharp/settings.example.json` 製作包含收件人與排程時間的設定，其中 ID 為示範值。
+2. 從「API 與收件人」輸入憑證，並用清單新增個人或群組。個人 ID 為正整數，群組 ID 為負整數，例如 `-1001234567890`。憑證留空會嘗試讀取 `CWA_AUTHORIZATION`、`TELEGRAM_BOT_TOKEN` 環境變數或資料目錄、目前工作目錄、EXE 目錄下的對應 `.env` 檔。尚未建立收件人清單時，仍可讀取舊的逗號分隔 ID 設定或 `TELEGRAM_CHAT_IDS`。
+3. 從「排程時間」新增或移除每日執行時間，預設 08:00，可設定多個 24 小時制時間。「總覽」顯示目前排程，並提供「開啟排程」、「關閉排程」及「產生並發送報告」。排程以 Windows 本地時間執行，需登入 Windows。若要切換到 C# 版排程，先停用原 Python 排程，避免重複發送。
+
+側欄底部可切換亮色或暗色，選擇會保存。底部狀態列用綠色表示就緒或完成、黃色表示處理中或需要確認、紅色表示操作失敗，並附文字說明。
+
+設定保存在 `%LOCALAPPDATA%\WeatherReport.CSharp\settings.sqlite`。首頁的「開啟報告資料夾」會開啟同一資料夾下的 `output`，其中有圖表、文字、CSV 和快取。請將 EXE 放在固定位置再啟用排程。匯入會更新同名設定並保留其他欄位。匯出可選 JSON 或 CSV，CSV 欄位為 `key,json`，巢狀設定保留為 JSON 值。SQLite 內的憑證是明文，匯出時預設排除 API Key 和 Bot Token。
+
+C# 版重新實作中央氣象署與 Open-Meteo 預報、輸出與 Telegram 圖片發送。圖表樣式、體感合併及 CSV 欄位與 Python 版有差異。原有 Python 版仍可獨立執行。
+
+### Python 版
+
 在 `config/telegram_send_list.yaml` 填入收件人的 `chat_id`，以 `active: true` 啟用。Bot Token 可設為環境變數 `TELEGRAM_BOT_TOKEN`，或填入專案根目錄的 `telegram_bot.env`。名單和憑證檔都由 Git 忽略。
 
 ```bash

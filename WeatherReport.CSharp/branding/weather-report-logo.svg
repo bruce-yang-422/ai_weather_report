@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title description">
+  <title id="title">每日天氣報告</title>
+  <desc id="description">墨藍底上的日出、雲形與青綠色預報曲線。</desc>
+  <defs>
+    <linearGradient id="tile" x1="34" y1="21" x2="228" y2="242" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1c4054"/>
+      <stop offset="1" stop-color="#101d31"/>
+    </linearGradient>
+    <linearGradient id="daylight" x1="107" y1="51" x2="151" y2="130" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffe0a4"/>
+      <stop offset="1" stop-color="#efa46d"/>
+    </linearGradient>
+    <linearGradient id="trend" x1="52" y1="198" x2="208" y2="154" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#69b8ff"/>
+      <stop offset="1" stop-color="#7ff1ca"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#tile)"/>
+  <rect x="8.75" y="8.75" width="238.5" height="238.5" rx="55.25" fill="none" stroke="#c5f7f0" stroke-opacity=".2" stroke-width="1.5"/>
+  <circle cx="111" cy="105" r="30" fill="url(#daylight)"/>
+  <path d="M111 57v-9M77 70l-7-7m75 7 7-7M63 105h-9" stroke="#ffdb9d" stroke-width="5" stroke-linecap="round"/>
+  <path d="M65 158a23 23 0 0 1 23-23c3 0 5 .3 8 1.2a37 37 0 0 1 71-4.9 25 25 0 0 1 23 26.7"
+        fill="none" stroke="#ecf8ff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m58 199 34-18 27 8 31-28 25 10 24-21"
+        fill="none" stroke="url(#trend)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="199" cy="150" r="7" fill="#7ff1ca"/>
+</svg>

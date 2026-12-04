@@ -1,0 +1,114 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="WeatherReport.WeatherApplication"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="UiForeground" Color="#E4ECF6" />
+          <SolidColorBrush x:Key="UiButton" Color="#26364D" />
+          <SolidColorBrush x:Key="UiOutline" Color="#40536A" />
+          <SolidColorBrush x:Key="UiAccent" Color="#84DFC4" />
+          <SolidColorBrush x:Key="UiOnAccent" Color="#122820" />
+          <SolidColorBrush x:Key="UiHover" Color="#263B50" />
+          <SolidColorBrush x:Key="UiField" Color="#121E30" />
+          <SolidColorBrush x:Key="UiNavSelected" Color="#98EBD3" />
+          <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#17283B" />
+          <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#84DFC4" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#8EA6BC" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#A6BCCF" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="UiForeground" Color="#152738" />
+          <SolidColorBrush x:Key="UiButton" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="UiOutline" Color="#B8C9D6" />
+          <SolidColorBrush x:Key="UiAccent" Color="#08735D" />
+          <SolidColorBrush x:Key="UiOnAccent" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="UiHover" Color="#D7E8EE" />
+          <SolidColorBrush x:Key="UiField" Color="#F8FBFC" />
+          <SolidColorBrush x:Key="UiNavSelected" Color="#075B4A" />
+          <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#08735D" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#546C80" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#546C80" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Button">
+      <Setter Property="Padding" Value="15,9" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource UiForeground}" />
+      <Setter Property="Background" Value="{DynamicResource UiButton}" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Surface" Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}" BorderBrush="{DynamicResource UiOutline}" BorderThickness="1"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button:pointerover /template/ Border#Surface">
+      <Setter Property="BorderBrush" Value="{DynamicResource UiAccent}" />
+    </Style>
+    <Style Selector="Button:focus-visible /template/ Border#Surface">
+      <Setter Property="BorderBrush" Value="{DynamicResource UiAccent}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Button:pressed /template/ Border#Surface">
+      <Setter Property="Opacity" Value="0.72" />
+    </Style>
+    <Style Selector="Button:disabled">
+      <Setter Property="Opacity" Value="0.48" />
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{DynamicResource UiAccent}" />
+      <Setter Property="Foreground" Value="{DynamicResource UiOnAccent}" />
+    </Style>
+    <Style Selector="Button.primary /template/ Border#Surface">
+      <Setter Property="BorderBrush" Value="{DynamicResource UiAccent}" />
+    </Style>
+    <Style Selector="Button.nav">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Button.nav /template/ Border#Surface">
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.nav:pointerover, Button.nav.selected, Button.nav:focus-visible">
+      <Setter Property="Background" Value="{DynamicResource UiHover}" />
+    </Style>
+    <Style Selector="Button.nav.selected">
+      <Setter Property="Foreground" Value="{DynamicResource UiNavSelected}" />
+    </Style>
+    <Style Selector="Button.chrome">
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="12,2" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="FontSize" Value="17" />
+    </Style>
+    <Style Selector="Button.chrome /template/ Border#Surface">
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.chrome:pointerover, Button.chrome:focus-visible">
+      <Setter Property="Background" Value="{DynamicResource UiHover}" />
+    </Style>
+    <Style Selector="TextBox, ComboBox">
+      <Setter Property="Background" Value="{DynamicResource UiField}" />
+      <Setter Property="Foreground" Value="{DynamicResource UiForeground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource UiOutline}" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="MinHeight" Value="39" />
+    </Style>
+  </Application.Styles>
+</Application>

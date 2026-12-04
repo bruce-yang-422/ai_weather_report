@@ -1,0 +1,15 @@
+{
+  "location": {
+    "city": "新北市",
+    "townships": ["蘆洲區", "泰山區"],
+    "open_meteo_coords": {
+      "蘆洲區": { "latitude": 25.076134881491722, "longitude": 121.47669968399556 },
+      "泰山區": { "latitude": 25.04696465891518, "longitude": 121.42661936526125 }
+    }
+  },
+  "telegram_recipients": [
+    { "type": "person", "id": "1234567890" },
+    { "type": "group", "id": "-1001234567890" }
+  ],
+  "daily_schedule_times": ["08:00", "18:30"]
+}
