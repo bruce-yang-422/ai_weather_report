@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Bruce Desk Bot avatar</title>
+  <defs>
+    <linearGradient id="navy" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#253C54"/>
+      <stop offset=".62" stop-color="#101D2E"/>
+      <stop offset="1" stop-color="#090F1B"/>
+    </linearGradient>
+    <linearGradient id="ivory" x2="1" y2="1">
+      <stop stop-color="#FFFBF1"/>
+      <stop offset="1" stop-color="#D5B785"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#A8C0DD" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#A8C0DD" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#navy)"/>
+  <ellipse cx="159" cy="129" rx="242" ry="218" fill="url(#glow)"/>
+  <path fill="url(#ivory)" fill-rule="evenodd" d="M159 130h95c51 0 79 23 79 62 0 26-13 45-34 55 29 9 46 30 46 59 0 46-34 72-88 72h-98zm49 43v56h42c23 0 34-10 34-28s-11-28-34-28zm0 96v66h47c26 0 40-11 40-33s-14-33-40-33z"/>
+  <path fill="#E9BF78" d="M358 321q6 22 28 28-22 6-28 28-6-22-28-28 22-6 28-28z"/>
+</svg>

@@ -1,4 +1,9 @@
-"""依序產生、複製並發送天氣報告。"""
+"""每日天氣報告流程入口。
+
+執行方式：python main.py
+依序產生天氣報告並發送 Telegram。
+任一步驟失敗即停止，並回傳該步驟的結束碼。
+"""
 
 import subprocess
 import sys
@@ -6,19 +11,19 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent
-SCRIPTS = (
-    "weather.py",
-    "copy_weather_report.py",
-    "send_weather_report.py",
+WORKFLOW_MODULES = (
+    "scripts.weather_report.generate_report",
+    "scripts.weather_report.send_telegram",
 )
 
 
 def main() -> int:
-    for index, name in enumerate(SCRIPTS, start=1):
-        print(f"\n[{index}/{len(SCRIPTS)}] 執行 {name}", flush=True)
+    for index, module in enumerate(WORKFLOW_MODULES, start=1):
+        name = module.rsplit(".", 1)[-1]
+        print(f"\n[{index}/{len(WORKFLOW_MODULES)}] 執行 {name}", flush=True)
         try:
             result = subprocess.run(
-                [sys.executable, str(ROOT / "scripts" / name)],
+                [sys.executable, "-m", module],
                 cwd=ROOT,
             )
         except OSError as error:
@@ -27,7 +32,7 @@ def main() -> int:
         if result.returncode != 0:
             print(f"{name} 執行失敗，停止後續步驟。", file=sys.stderr)
             return result.returncode
-    print("\n天氣報告產生、複製與發送流程已完成。")
+    print("\n天氣報告產生與 Telegram 發送流程已完成。")
     return 0
 
 

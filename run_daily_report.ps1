@@ -1,4 +1,6 @@
+# Run the complete weather report workflow on demand or from Task Scheduler.
 $ErrorActionPreference = 'Stop'
+
 $reportRoot = $PSScriptRoot
 $pythonExe = Join-Path $reportRoot '.venv\Scripts\python.exe'
 $logDirectory = Join-Path $reportRoot 'output\scheduled'
@@ -14,8 +16,10 @@ try {
     & $pythonExe (Join-Path $reportRoot 'main.py') > $logPath 2>&1
     $reportExitCode = $LASTEXITCODE
     Add-Content -LiteralPath $logPath -Value "`nExit code: $reportExitCode" -Encoding UTF8
-    exit $reportExitCode
 } catch {
     Add-Content -LiteralPath $logPath -Value $_.ToString() -Encoding UTF8
-    exit 1
+    $reportExitCode = 1
 }
+Get-Content -LiteralPath $logPath
+Write-Host "Log: $logPath"
+exit $reportExitCode

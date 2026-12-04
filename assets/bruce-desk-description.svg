@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img" aria-labelledby="title">
+  <title id="title">Bruce Desk · 日常助理</title>
+  <defs>
+    <linearGradient id="navy" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#253C54"/>
+      <stop offset=".62" stop-color="#101D2E"/>
+      <stop offset="1" stop-color="#090F1B"/>
+    </linearGradient>
+    <linearGradient id="ivory" x2="1" y2="1">
+      <stop stop-color="#FFFBF1"/>
+      <stop offset="1" stop-color="#D5B785"/>
+    </linearGradient>
+    <linearGradient id="panel" x2="1" y2="1">
+      <stop stop-color="#344B64"/>
+      <stop offset="1" stop-color="#111C2C"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#navy)"/>
+  <path d="M390 360 620 0M410 360 640 0M430 360 660 0" fill="none" stroke="#D5B785" stroke-opacity=".13"/>
+  <path d="M48 112h55M48 247h304" fill="none" stroke="#D5B785" stroke-opacity=".65"/>
+  <text x="47" y="180" fill="#FFFBF1" font-family="Segoe UI, Arial, sans-serif" font-size="55" font-weight="600" letter-spacing="-1.5">Bruce Desk</text>
+  <text x="50" y="222" fill="#E5C99B" font-family="Microsoft JhengHei, Noto Sans CJK TC, sans-serif" font-size="23" letter-spacing="6">日常助理</text>
+  <rect x="406" y="83" width="183" height="190" rx="38" fill="url(#panel)" stroke="#D5B785" stroke-opacity=".5"/>
+  <path d="M435 104h37m88 148h-37" fill="none" stroke="#E9BF78" stroke-opacity=".65"/>
+  <g transform="translate(367 49) scale(.5)">
+    <path fill="url(#ivory)" fill-rule="evenodd" d="M159 130h95c51 0 79 23 79 62 0 26-13 45-34 55 29 9 46 30 46 59 0 46-34 72-88 72h-98zm49 43v56h42c23 0 34-10 34-28s-11-28-34-28zm0 96v66h47c26 0 40-11 40-33s-14-33-40-33z"/>
+    <path fill="#E9BF78" d="M358 321q6 22 28 28-22 6-28 28-6-22-28-28 22-6 28-28z"/>
+  </g>
+</svg>

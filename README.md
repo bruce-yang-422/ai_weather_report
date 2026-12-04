@@ -25,8 +25,7 @@
 ai_weather_report/
 ├── config/
 │   ├── config.json                    # 地點、字型設定
-│   ├── subscribers.example.yaml       # LINE 收件名單範例（假資料）
-│   └── subscribers.yaml               # 真實收件名單（本地，不納入版控）
+│   └── telegram_send_list.yaml       # Telegram 收件名單與報告設定（本地）
 ├── output/                            # 執行後自動產出（不納入版控）
 │   ├── weather_report.png             # 7 日圖表
 │   ├── weather_analysis_蘆洲區.txt
@@ -39,9 +38,14 @@ ai_weather_report/
 │   ├── weather_raw_open_meteo.csv     # Open-Meteo 7日每日資料
 │   └── weather.log
 ├── scripts/
-│   └── weather.py                     # 主程式
+│   ├── telegram_client.py            # 共用 Telegram API
+│   └── weather_report/               # main.py 的每日報告流程
+│       ├── generate_report.py        # 產生報告
+│       └── send_telegram.py          # 發送 Telegram
 ├── cwa_api.env                        # CWA API 金鑰（本地，不納入版控）
-├── run_weather.ps1                    # Windows 快速執行腳本
+├── enable_daily_report.ps1           # 開啟 Windows 每日排程
+├── disable_daily_report.ps1          # 關閉 Windows 每日排程
+├── run_daily_report.ps1              # 手動執行與排程共用入口
 └── requirements.txt
 ```
 
@@ -97,22 +101,23 @@ CWA_SKIP_SSL_VERIFY=true   # 若遇到 SSL 驗證失敗可啟用
 
 ## 使用方式
 
-先將 `config/subscribers.example.yaml` 複製為 `config/subscribers.yaml`，再填入真實收件資料。真實名單已加入 `.gitignore`，僅範例檔納入版控。可直接增刪收件人；`active: true` 啟用、`active: false` 暫停（不加引號）。範例預設全部停用，請填妥資料後再啟用。官方帳號的 access token 仍從 `.env` 讀取。
+在 `config/telegram_send_list.yaml` 填入收件人的 `chat_id`，以 `active: true` 啟用。Bot Token 可設為環境變數 `TELEGRAM_BOT_TOKEN`，或填入專案根目錄的 `telegram_bot.env`。名單和憑證檔都由 Git 忽略。
 
 ```bash
-python scripts/send_weather_report.py --dry-run
-python scripts/send_weather_report.py --subscribers config/subscribers.yaml
+python -m scripts.weather_report.send_telegram --dry-run
 ```
 
 ```bash
-python scripts/weather.py
+python -m scripts.weather_report.generate_report
 ```
 
-Windows 也可直接執行：
+在 Windows 上手動執行主流程。它會產生報告、發送 Telegram，並在結束後顯示日誌：
 
 ```powershell
-.\run_weather.ps1
+.\run_daily_report.ps1
 ```
+
+執行 `.\enable_daily_report.ps1` 開啟每日 08:00 排程，工作不存在時會建立。執行 `.\disable_daily_report.ps1` 暫停排程，手動執行仍可使用。每次執行的日誌存於 `output/scheduled/`。
 
 執行完成後，`output/` 資料夾會產出：
 
