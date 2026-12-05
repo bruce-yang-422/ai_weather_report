@@ -26,9 +26,9 @@ internal sealed class WeatherJob
         var city = location.Get("city").Str();
         var towns = location.Get("townships").Items().Select(x => x.Str()).Where(x => x.Length > 0).ToArray();
         if (city.Length == 0 || towns.Length == 0)
-            throw new InvalidOperationException("請先匯入含 location.city 與 location.townships 的 JSON。");
-        if (towns.Any(t => t.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || t is "." or ".."))
-            throw new InvalidDataException("鄉鎮名稱包含無法用於報告檔名的字元。");
+            throw new InvalidOperationException("請先到「預報地區」選擇縣市與行政區，或匯入含預報地區的設定。");
+        if (towns.Append(city).Any(name => name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name is "." or ".."))
+            throw new InvalidDataException("縣市或行政區名稱包含無法用於報告檔名的字元。");
         string token = Credential("telegram_bot_token", "TELEGRAM_BOT_TOKEN", "telegram_bot.env");
         var chats = send ? Recipients.Read(settings).Select(recipient => recipient.Id).ToArray() : [];
         if (send && (token.Length == 0 || chats.Length == 0))
@@ -36,12 +36,20 @@ internal sealed class WeatherJob
 
         Directory.CreateDirectory(output);
         var cwaKey = Credential("cwa_api_key", "CWA_AUTHORIZATION", "cwa_api.env");
-        var cwa = await Task.WhenAll(FetchCwa("F-D0047-069", city, towns, cwaKey, offline),
-            FetchCwa("F-D0047-071", city, towns, cwaKey, offline));
-        var shortPoints = Points(cwa[0], city, towns);
-        var weekPoints = Points(cwa[1], city, towns);
+        var forecastCity = DistrictCatalog.FindCity(city);
+        District? DistrictFor(string name) => forecastCity?.Districts.FirstOrDefault(district => DistrictCatalog.SameName(district.Name, name));
+        var shortPoints = new List<Point>();
+        var weekPoints = new List<Point>();
+        if (forecastCity is not null)
+        {
+            var queryTowns = towns.Select(town => DistrictFor(town)?.Name ?? town).ToArray();
+            var cwa = await Task.WhenAll(FetchCwa(forecastCity.ShortDataset, forecastCity.Name, queryTowns, cwaKey, offline),
+                FetchCwa(forecastCity.WeekDataset, forecastCity.Name, queryTowns, cwaKey, offline));
+            shortPoints = Points(cwa[0], forecastCity.Name, towns);
+            weekPoints = Points(cwa[1], forecastCity.Name, towns);
+        }
         var coords = location.Get("open_meteo_coords");
-        var meteo = await Task.WhenAll(towns.Select(t => FetchMeteo(t, coords.Get(t), offline)));
+        var meteo = await Task.WhenAll(towns.Select(t => FetchMeteo(city, t, coords.Get(t), DistrictFor(t), offline)));
         var rawMeteo = meteo.SelectMany((data, index) => ReadMeteo(data).Select(day => (Town: towns[index], Day: day))).ToList();
         var reports = new Dictionary<string, List<Day>>();
         for (int i = 0; i < towns.Length; i++)
@@ -56,14 +64,17 @@ internal sealed class WeatherJob
         var primary = reports[towns[0]];
         if (primary.Count == 0) throw new InvalidOperationException($"無法取得 {towns[0]} 的有效預報。未發送舊報告。");
 
-        WriteCwaCsv("069", shortPoints);
-        WriteCwaCsv("071", weekPoints);
+        if (forecastCity is not null)
+        {
+            WriteCwaCsv(forecastCity.ShortDataset[^3..], shortPoints);
+            WriteCwaCsv(forecastCity.WeekDataset[^3..], weekPoints);
+        }
         if (rawMeteo.Count > 0)
             Csv("weather_raw_open_meteo.csv", ["地區", "日期", "最高氣溫", "最低氣溫", "最高體感", "最低體感", "降雨機率", "風速", "天氣"],
                 rawMeteo.Select(x => new[] { x.Town, x.Day.Date.ToString("yyyy-MM-dd"), Number(x.Day.High), Number(x.Day.Low),
                     Number(x.Day.FeelHigh), Number(x.Day.FeelLow), Number(x.Day.Rain), Number(x.Day.Wind), x.Day.Condition }));
         string image = Path.Combine(output, "weather_report.png");
-        Draw(image, towns[0], primary, weekPoints.Count > 0, rawMeteo.Count > 0);
+        Draw(image, primary, weekPoints.Count > 0, rawMeteo.Count > 0);
         foreach (var (town, days) in reports)
         {
             string report = Report(town, days, shortPoints.Where(p => p.Town == town));
@@ -116,15 +127,16 @@ internal sealed class WeatherJob
         return Load("https://opendata.cwa.gov.tw/api/v1/rest/datastore/" + dataset, parameters, dataset, offline || key.Length == 0);
     }
 
-    private Task<JsonElement> FetchMeteo(string town, JsonElement coords, bool offline)
+    private Task<JsonElement> FetchMeteo(string city, string town, JsonElement coords, District? district, bool offline)
     {
-        if (coords.Get("latitude").Num() is not double lat || coords.Get("longitude").Num() is not double lon)
+        if ((coords.Get("latitude").Num() ?? district?.Latitude) is not double lat ||
+            (coords.Get("longitude").Num() ?? district?.Longitude) is not double lon)
             return Task.FromResult(default(JsonElement));
         return Load("https://api.open-meteo.com/v1/forecast",
             [("latitude", lat.ToString(Invariant)), ("longitude", lon.ToString(Invariant)),
              ("timezone", "Asia/Taipei"), ("forecast_days", "7"),
              ("daily", "weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,wind_speed_10m_max")],
-            "open-meteo-" + town, offline);
+            "open-meteo-" + city + "-" + town, offline);
     }
 
     private async Task<JsonElement> Load(string source, IEnumerable<(string Key, string Value)> parameters, string name, bool offline)
@@ -168,10 +180,10 @@ internal sealed class WeatherJob
 
     private static List<Point> Points(JsonElement data, string city, string[] towns) =>
         (from area in data.Get("records").Get("Locations").Items()
-         where area.Get("LocationsName").Str() == city
+         where DistrictCatalog.SameName(area.Get("LocationsName").Str(), city)
          from town in area.Get("Location").Items()
-         let name = town.Get("LocationName").Str()
-         where towns.Contains(name)
+         let name = towns.FirstOrDefault(target => DistrictCatalog.SameName(target, town.Get("LocationName").Str()))
+         where name is not null
          from element in town.Get("WeatherElement").Items()
          from time in element.Get("Time").Items()
          let start = time.Get("StartTime").Str() is { Length: > 0 } s ? s : time.Get("DataTime").Str()
@@ -273,87 +285,183 @@ internal sealed class WeatherJob
         return report.AppendLine().AppendLine("通勤提醒：雨天注意視線，強風時減速，低溫時留意保暖。").ToString();
     }
 
-    private void Draw(string path, string town, List<Day> days, bool cwa, bool meteo)
+    private void Draw(string path, List<Day> days, bool cwa, bool meteo)
     {
-        using var bitmap = new Bitmap(970, 760);
-        using var graphic = Graphics.FromImage(bitmap);
-        graphic.Clear(Color.White);
-        graphic.SmoothingMode = SmoothingMode.AntiAlias;
-        string fontPath = settings.GetValueOrDefault("font").Get("path").Str();
-        var fonts = new System.Drawing.Text.PrivateFontCollection();
-        using var systemFamily = new FontFamily("Microsoft JhengHei");
-        using (fonts)
+        const float left = 56, right = 787, chartTop = 378, chartBottom = 965;
+        const float width = right - left;
+        using var bitmap = new Bitmap(851, 998);
+        using var g = Graphics.FromImage(bitmap);
+        Color Hex(string hex) => ColorTranslator.FromHtml(hex);
+        g.Clear(Hex("#F5F7FA"));
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+        using var customFonts = new System.Drawing.Text.PrivateFontCollection();
+        var fontSettings = settings.GetValueOrDefault("font");
+        string fontPath = fontSettings.Get("path").Str();
+        if (File.Exists(fontPath))
         {
-            if (fontPath.Length > 0 && File.Exists(fontPath) &&
-                Path.GetExtension(fontPath).Equals(".ttf", StringComparison.OrdinalIgnoreCase))
-                fonts.AddFontFile(fontPath);
-            var family = fonts.Families.FirstOrDefault() ?? systemFamily;
-            using var titleFont = new Font(family, 21, FontStyle.Bold);
-            using var font = new Font(family, 12);
-            using var blue = new SolidBrush(Color.FromArgb(35, 79, 118));
-            using var ink = new SolidBrush(Color.FromArgb(23, 45, 62));
-            using var pale = new SolidBrush(Color.FromArgb(233, 243, 251));
-            using var rainBrush = new SolidBrush(Color.FromArgb(148, 197, 231));
-            using var grid = new Pen(Color.Gainsboro);
-            void Text(string text, Font f, Brush brush, float x, float y) => graphic.DrawString(text, f, brush, x, y);
-            string source = cwa && meteo ? "CWA + Open-Meteo" : cwa ? "CWA" : "Open-Meteo";
-            Text($"{town}｜未來 7 天天氣預報", titleFont, ink, 38, 25);
-            Text(source, font, ink, 42, 68);
-            string[] headers = ["日期", "天氣", "最高 °C", "最低 °C", "體感 °C 日／夜", "降雨 %", "濕度 %"];
-            int[] columns = [44, 157, 318, 420, 524, 723, 837];
-            graphic.FillRectangle(blue, 36, 108, 898, 35);
-            for (int i = 0; i < headers.Length; i++) Text(headers[i], font, Brushes.White, columns[i], 116);
-            for (int row = 0; row < days.Count; row++)
+            try { customFonts.AddFontFile(fontPath); }
+            catch (Exception error) when (error is ArgumentException or System.Runtime.InteropServices.ExternalException)
+            { Program.Log("無法載入指定字型，改用 Windows 字型。"); }
+        }
+        using var systemFamily = new FontFamily("Microsoft JhengHei");
+        using var customFamily = customFonts.Families.FirstOrDefault();
+        var family = customFamily ?? systemFamily;
+        using var title = new Font(family, 20, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var heading = new Font(family, 16, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var normal = new Font(family, 14, FontStyle.Regular, GraphicsUnit.Pixel);
+        using var bold = new Font(family, 14, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var small = new Font(family, 12, FontStyle.Regular, GraphicsUnit.Pixel);
+        using var tableBorder = new Pen(Hex("#CCCCCC"), .6f);
+        using var grid = new Pen(Hex("#E3E6E9"), 1) { DashStyle = DashStyle.Dash };
+        using var axis = new Pen(Hex("#222222"), 1);
+        Color navy = Hex("#1A1A2E"), ink = Hex("#222222"), rainBlue = Hex("#2980B9");
+        Color high = Hex("#E74C3C"), low = rainBlue, dayColor = Hex("#F39C12"), nightColor = Hex("#1ABC9C");
+        using var centered = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        using var near = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center };
+        using var far = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center };
+        string DayLabel(Day day) => $"{day.Date:MM-dd}({"日一二三四五六"[(int)day.Date.DayOfWeek]})";
+        string Cell(double? value) => value?.ToString("0", Invariant) ?? "-";
+        string source = cwa && meteo ? "CWA + Open-Meteo" : cwa ? "CWA" : "Open-Meteo";
+        Text($"未來 7 天天氣預報 ({source})", title, navy, 425, 20);
+
+        string[] headers = ["日期", "天氣", "最高\n°C", "最低\n°C", "體感°C\n日/夜", "雨%", "濕%"];
+        float[] columns = [56, 188, 336, 418, 500, 640, 713, 787];
+        const float tableTop = 52, headerHeight = 62, tableBottom = 327;
+        float rowHeight = (tableBottom - tableTop - headerHeight) / days.Count;
+        Fill(Hex("#2C5F8A"), left, tableTop, width, headerHeight);
+        for (int column = 0; column < headers.Length; column++)
+            Text(headers[column], bold, Color.White, Center(column), tableTop + headerHeight / 2);
+        for (int row = 0; row < days.Count; row++)
+        {
+            var day = days[row];
+            float y = tableTop + headerHeight + rowHeight * row;
+            Fill(row == 0 ? Hex("#FFF8DC") : row % 2 == 1 ? Hex("#EEF2F7") : Color.White, left, y, width, rowHeight);
+            g.DrawLine(tableBorder, left, y, right, y);
+            string[] values = [DayLabel(day), day.Condition, Cell(day.High), Cell(day.Low),
+                $"{Cell(day.FeelHigh)}/{Cell(day.FeelLow)}", Cell(day.Rain), Cell(day.Humidity)];
+            for (int column = 0; column < values.Length; column++)
             {
-                int y = 143 + 34 * row;
-                if (row % 2 == 0) graphic.FillRectangle(pale, 36, y, 898, 34);
-                var day = days[row];
-                string[] values = [day.Date.ToString("MM-dd"), day.Condition, Number(day.High), Number(day.Low),
-                    $"{Number(day.FeelHigh)}／{Number(day.FeelLow)}", Number(day.Rain), Number(day.Humidity)];
-                for (int i = 0; i < values.Length; i++) Text(values[i], font, ink, columns[i], y + 6);
-            }
-            Text("氣溫走勢與降雨機率", titleFont, ink, 38, 397);
-            float X(int index) => 116 + 124 * index;
-            var temperatures = days.SelectMany(d => new[] { d.High, d.Low, d.FeelHigh, d.FeelLow }).OfType<double>().ToArray();
-            double min = temperatures.Length == 0 ? 0 : Math.Floor(temperatures.Min() / 5) * 5 - 5;
-            double max = temperatures.Length == 0 ? 40 : Math.Ceiling(temperatures.Max() / 5) * 5 + 5;
-            float Y(double value) => 692 - (float)((value - min) / (max - min) * 215);
-            for (int step = 0; step <= 5; step++)
-            {
-                double value = min + (max - min) / 5 * step;
-                graphic.DrawLine(grid, 80, Y(value), 918, Y(value));
-                Text($"{value:0}°", font, ink, 39, Y(value) - 11);
-                Text($"{step * 20}%", font, ink, 922, Y(value) - 11);
-            }
-            for (int i = 0; i < days.Count; i++)
-            {
-                float h = (float)Math.Clamp(days[i].Rain ?? 0, 0, 100) * 2.15f;
-                graphic.FillRectangle(rainBrush, X(i) - 17, 692 - h, 34, h);
-                Text(days[i].Date.ToString("MM-dd"), font, ink, X(i) - 23, 702);
-            }
-            Plot(d => d.High, Color.Firebrick, "最高", 55);
-            Plot(d => d.Low, Color.SteelBlue, "最低", 178);
-            Plot(d => d.FeelHigh, Color.DarkOrange, "日體感", 301);
-            Plot(d => d.FeelLow, Color.SeaGreen, "夜體感", 446);
-            Text("■ 降雨機率", font, blue, 610, 440);
-            void Plot(Func<Day, double?> select, Color color, string label, int legendX)
-            {
-                using var pen = new Pen(color, 2.5f);
-                using var brush = new SolidBrush(color);
-                graphic.DrawLine(pen, legendX, 451, legendX + 22, 451);
-                Text(label, font, ink, legendX + 26, 440);
-                PointF? last = null;
-                for (int i = 0; i < days.Count; i++)
+                Color color = column switch
                 {
-                    if (select(days[i]) is not double value) { last = null; continue; }
-                    var point = new PointF(X(i), Y(value));
-                    if (last is PointF previous) graphic.DrawLine(pen, previous, point);
-                    graphic.FillEllipse(brush, point.X - 3, point.Y - 3, 6, 6);
-                    last = point;
-                }
+                    2 => Hex("#C0392B"), 3 => Hex("#2471A3"),
+                    5 when day.Rain >= 70 => Hex("#C0392B"), 5 when day.Rain >= 40 => Hex("#B95600"), _ => ink
+                };
+                Text(values[column], column == 5 && day.Rain >= 40 ? bold : normal, color, Center(column), y + rowHeight / 2);
             }
         }
+        g.DrawLine(tableBorder, left, tableTop, right, tableTop);
+        g.DrawLine(tableBorder, left, tableBottom, right, tableBottom);
+        foreach (float x in columns) g.DrawLine(tableBorder, x, tableTop, x, tableBottom);
+
+        Text("氣溫走勢與降雨機率", heading, navy, (left + right) / 2, 363);
+        Fill(Color.White, left, chartTop, width, chartBottom - chartTop);
+        var temperatures = days.SelectMany(d => new[] { d.High, d.Low, d.FeelHigh, d.FeelLow }).OfType<double>().ToArray();
+        int month = Today.Month;
+        bool warmScale = month is >= 5 and <= 10 || temperatures.Any(value => value >= 35)
+            || (temperatures.Length > 0 && temperatures.Min() >= 15);
+        double min = warmScale ? 15 : 0, max = warmScale ? 50 : 35;
+        if (temperatures.Length > 0)
+        {
+            min = Math.Min(min, Math.Floor(temperatures.Min() / 5) * 5);
+            max = Math.Max(max, Math.Ceiling(temperatures.Max() / 5) * 5);
+        }
+        float spacing = width / days.Count;
+        float X(int i) => left + (i + .5f) * spacing;
+        float Y(double value) => chartBottom - (float)((value - min) / (max - min) * (chartBottom - chartTop));
+        float RainY(double value) => chartBottom - (float)(value / 130 * (chartBottom - chartTop));
+        for (double tick = min; tick <= max; tick += 5)
+        {
+            float y = Y(tick);
+            g.DrawLine(grid, left, y, right, y);
+            g.DrawLine(axis, left - 5, y, left, y);
+            Text(tick.ToString("0", Invariant), normal, ink, left - 10, y, far);
+        }
+        for (int tick = 0; tick <= 120; tick += 20)
+        {
+            float y = RainY(tick);
+            g.DrawLine(axis, right, y, right + 5, y);
+            Text(tick.ToString(Invariant), normal, rainBlue, right + 10, y, near);
+        }
+        for (int i = 0; i < days.Count; i++)
+        {
+            g.DrawLine(grid, X(i), chartTop, X(i), chartBottom);
+            g.DrawLine(axis, X(i), chartBottom, X(i), chartBottom + 5);
+            Text(DayLabel(days[i]), small, ink, X(i), chartBottom + 16);
+            double rain = Math.Clamp(days[i].Rain ?? 0, 0, 100);
+            if (rain == 0) continue;
+            Color rainColor = rain < 40 ? rainBlue : rain < 70 ? Hex("#E67E22") : Hex("#C0392B");
+            float y = RainY(rain), barWidth = spacing * .4f;
+            Fill(Color.FromArgb(64, rainColor), X(i) - barWidth / 2, y, barWidth, chartBottom - y);
+            Text($"{rain:0}%", small, Hex("#2C5F8A"), X(i), y - 15);
+        }
+        Plot(d => d.High, high, DashStyle.Solid, 0);
+        Plot(d => d.Low, low, DashStyle.Solid, 0);
+        Plot(d => d.FeelHigh, dayColor, DashStyle.Dash, -1);
+        Plot(d => d.FeelLow, nightColor, DashStyle.Dot, 1);
+        g.DrawLine(axis, left, chartTop, left, chartBottom);
+        g.DrawLine(axis, right, chartTop, right, chartBottom);
+        g.DrawLine(axis, left, chartBottom, right, chartBottom);
+        Vertical("溫度 (°C)", ink, 16, -90);
+        Vertical("降雨機率 (%)", rainBlue, 830, -90);
+
+        const float legendX = 480, legendY = 384;
+        Fill(Color.FromArgb(246, Color.White), legendX, legendY, 301, 42);
+        g.DrawRectangle(tableBorder, legendX, legendY, 301, 42);
+        Legend(legendX + 5, legendY + 11, high, "最高溫", DashStyle.Solid, 0);
+        Legend(legendX + 5, legendY + 30, low, "最低溫", DashStyle.Solid, 0);
+        Legend(legendX + 102, legendY + 11, dayColor, "白天體感", DashStyle.Dash, -1);
+        Legend(legendX + 102, legendY + 30, nightColor, "夜間體感", DashStyle.Dot, 1);
+        Fill(Color.FromArgb(104, rainBlue), legendX + 211, legendY + 6, 24, 9);
+        Text("降雨機率", small, ink, legendX + 245, legendY + 11, near);
         bitmap.Save(path, ImageFormat.Png);
+
+        float Center(int column) => (columns[column] + columns[column + 1]) / 2;
+        void Fill(Color color, float x, float y, float w, float h)
+        {
+            using var brush = new SolidBrush(color);
+            g.FillRectangle(brush, x, y, w, h);
+        }
+        void Text(string text, Font font, Color color, float x, float y, StringFormat? align = null)
+        {
+            using var brush = new SolidBrush(color);
+            g.DrawString(text, font, brush, x, y, align ?? centered);
+        }
+        void Vertical(string text, Color color, float x, float rotation)
+        {
+            var previous = g.Save();
+            g.TranslateTransform(x, (chartTop + chartBottom) / 2);
+            g.RotateTransform(rotation);
+            Text(text, normal, color, 0, 0);
+            g.Restore(previous);
+        }
+        void Marker(Color color, PointF point, int direction)
+        {
+            using var brush = new SolidBrush(color);
+            if (direction == 0) g.FillEllipse(brush, point.X - 4, point.Y - 4, 8, 8);
+            else g.FillPolygon(brush, [new PointF(point.X, point.Y + 4 * direction),
+                new PointF(point.X - 4, point.Y - 3 * direction), new PointF(point.X + 4, point.Y - 3 * direction)]);
+        }
+        void Plot(Func<Day, double?> select, Color color, DashStyle dash, int marker)
+        {
+            using var pen = new Pen(color, marker == 0 ? 2.6f : 2) { DashStyle = dash };
+            PointF? previous = null;
+            for (int i = 0; i < days.Count; i++)
+            {
+                if (select(days[i]) is not double value) { previous = null; continue; }
+                var point = new PointF(X(i), Y(value));
+                if (previous is PointF last) g.DrawLine(pen, last, point);
+                Marker(color, point, marker);
+                previous = point;
+            }
+        }
+        void Legend(float x, float y, Color color, string label, DashStyle dash, int marker)
+        {
+            using var pen = new Pen(color, 2) { DashStyle = dash };
+            g.DrawLine(pen, x, y, x + 25, y);
+            Marker(color, new PointF(x + 12, y), marker);
+            Text(label, small, ink, x + 34, y, near);
+        }
     }
 
     private static async Task SendPhoto(string token, string chat, string image)

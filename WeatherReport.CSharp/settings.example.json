@@ -8,8 +8,8 @@
     }
   },
   "telegram_recipients": [
-    { "type": "person", "id": "1234567890" },
-    { "type": "group", "id": "-1001234567890" }
+    { "type": "person", "id": "1234567890", "name": "我的帳號" },
+    { "type": "group", "id": "-1001234567890", "name": "家人群組" }
   ],
   "daily_schedule_times": ["08:00", "18:30"]
 }

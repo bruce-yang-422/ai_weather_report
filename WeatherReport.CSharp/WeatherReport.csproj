@@ -13,6 +13,7 @@
     <PackageReference Include="System.Drawing.Common" Version="10.0.4" />
     <EmbeddedResource Include="branding/weather-report-icon.ico" LogicalName="WeatherReport.AppIcon" />
     <EmbeddedResource Include="branding/weather-report-logo.png" LogicalName="WeatherReport.BrandLogo" />
+    <EmbeddedResource Include="data/taiwan-districts.json" LogicalName="WeatherReport.DistrictCatalog" />
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.4.1-pre1" />
   </ItemGroup>
   <Target Name="ExcludePublishDebugSymbols" AfterTargets="Publish"

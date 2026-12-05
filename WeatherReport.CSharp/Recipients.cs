@@ -6,7 +6,8 @@ namespace WeatherReport;
 
 internal sealed record Recipient(
     [property: JsonPropertyName("type")] string Type,
-    [property: JsonPropertyName("id")] string Id);
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("name")] string Name = "");
 
 internal static class Recipients
 {
@@ -27,7 +28,8 @@ internal static class Recipients
     {
         if (list.ValueKind != JsonValueKind.Array)
             throw new InvalidDataException("telegram_recipients 必須是清單。");
-        return Normalize(list.Items().Select(item => new Recipient(item.Get("type").Str(), item.Get("id").Str())));
+        return Normalize(list.Items().Select(item => new Recipient(
+            item.Get("type").Str(), item.Get("id").Str(), item.Get("name").Str())));
     }
 
     internal static Recipient[] FromLegacy(JsonElement legacy)
@@ -47,11 +49,12 @@ internal static class Recipients
         foreach (var row in rows)
         {
             string id = row.Id.Trim();
+            string name = row.Name.Trim();
             if (row.Type == "group" && id.StartsWith('@') && id.Length > 1 &&
                 id[1..].All(character => char.IsAsciiLetterOrDigit(character) || character == '_'))
             {
                 if (!ids.Add(id)) throw new InvalidDataException($"收件人 {id} 重複。");
-                result.Add(new Recipient(row.Type, id));
+                result.Add(row with { Id = id, Name = name });
                 continue;
             }
             if (!long.TryParse(id, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number)
@@ -59,7 +62,7 @@ internal static class Recipients
                 throw new InvalidDataException($"收件人第 {result.Count + 1} 列：個人 ID 須為正整數，群組 ID 須為負整數。");
             id = number.ToString(CultureInfo.InvariantCulture);
             if (!ids.Add(id)) throw new InvalidDataException($"收件人 {id} 重複。");
-            result.Add(new Recipient(row.Type, id));
+            result.Add(row with { Id = id, Name = name });
         }
         return result.ToArray();
     }

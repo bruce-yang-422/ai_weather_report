@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace WeatherReport;
@@ -31,7 +33,7 @@ internal static class DailySchedule
 
     internal static XDocument BuildXml(string exe, string userSid, IEnumerable<TimeOnly> times, DateOnly today)
     {
-        return new XDocument(new XDeclaration("1.0", "utf-8", null),
+        return new XDocument(new XDeclaration("1.0", "utf-16", null),
             new XElement(Ns + "Task", new XAttribute("version", "1.2"),
                 new XElement(Ns + "RegistrationInfo", new XElement(Ns + "Description", "Publish the daily weather report to Telegram.")),
                 new XElement(Ns + "Triggers", times.Select(time => new XElement(Ns + "CalendarTrigger",
@@ -53,6 +55,13 @@ internal static class DailySchedule
                     new XElement(Ns + "Exec", new XElement(Ns + "Command", exe),
                         new XElement(Ns + "Arguments", "--run"),
                         new XElement(Ns + "WorkingDirectory", Path.GetDirectoryName(exe)!)))));
+    }
+
+    internal static void SaveXml(XDocument definition, string path)
+    {
+        // schtasks /XML reliably reads UTF-16 LE with a BOM, as used by Windows task exports.
+        using var writer = XmlWriter.Create(path, new XmlWriterSettings { Encoding = Encoding.Unicode, Indent = true });
+        definition.Save(writer);
     }
 
     internal static (bool Enabled, TimeOnly[] Times) ReadXml(string xml)

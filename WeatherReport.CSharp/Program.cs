@@ -1,9 +1,7 @@
 using System.Diagnostics;
 using System.Security.Principal;
-using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
-using Microsoft.VisualBasic.FileIO;
 using Avalonia;
 
 namespace WeatherReport;
@@ -88,7 +86,8 @@ internal static class Program
         string file = Path.Combine(Path.GetTempPath(), $"weather-report-{Guid.NewGuid():N}.xml");
         try
         {
-            DailySchedule.BuildXml(exe, sid, times, DateOnly.FromDateTime(DateTime.Today)).Save(file);
+            var definition = DailySchedule.BuildXml(exe, sid, times, DateOnly.FromDateTime(DateTime.Today));
+            DailySchedule.SaveXml(definition, file);
             var (code, message) = await Schedule("/Create", "/TN", TaskName, "/XML", file, "/F");
             if (code != 0) throw new InvalidOperationException($"無法套用排程：{message}");
         }
@@ -126,22 +125,7 @@ internal static class Settings
     internal static int Import(string path)
     {
         if (Path.GetExtension(path).Equals(".csv", StringComparison.OrdinalIgnoreCase))
-        {
-            using var csv = new TextFieldParser(path, Encoding.UTF8) { HasFieldsEnclosedInQuotes = true, TrimWhiteSpace = false };
-            csv.SetDelimiters(",");
-            if (csv.ReadFields() is not [var label, var valueLabel] || label != "key" || valueLabel != "json")
-                throw new InvalidDataException("CSV 標題必須是 key,json。");
-            var values = new Dictionary<string, JsonElement>();
-            while (!csv.EndOfData)
-            {
-                if (csv.ReadFields() is not [var key, var value] || string.IsNullOrWhiteSpace(key))
-                    throw new InvalidDataException("每一列 CSV 必須有設定名稱和 JSON 值。");
-                using var parsed = JsonDocument.Parse(value);
-                if (!values.TryAdd(key, parsed.RootElement.Clone()))
-                    throw new InvalidDataException("CSV 含有重複的設定名稱。");
-            }
-            return ImportValues(values);
-        }
+            return ImportValues(SettingsCsv.Read(path));
         using var document = JsonDocument.Parse(File.ReadAllText(path));
         if (document.RootElement.ValueKind != JsonValueKind.Object)
             throw new InvalidDataException("設定 JSON 的最外層須為物件。");
@@ -150,10 +134,10 @@ internal static class Settings
 
     private static int ImportValues(Dictionary<string, JsonElement> values)
     {
+        if (values.ContainsKey(Recipients.LegacyKey))
+            throw new InvalidDataException("請用 telegram_recipients 清單設定 Telegram 收件人。");
         if (values.TryGetValue(Recipients.Key, out var recipients))
             values[Recipients.Key] = JsonSerializer.SerializeToElement(Recipients.Parse(recipients));
-        else if (values.TryGetValue(Recipients.LegacyKey, out var legacy))
-            values[Recipients.Key] = JsonSerializer.SerializeToElement(Recipients.Normalize(Recipients.FromLegacy(legacy)));
         if (values.TryGetValue(DailySchedule.Key, out var times))
             values[DailySchedule.Key] = DailySchedule.ToJson(DailySchedule.Parse(times));
         return Write(values);
@@ -162,7 +146,8 @@ internal static class Settings
     internal static void Export(string path, bool includeCredentials)
     {
         var values = Read();
-        if (values.ContainsKey(Recipients.Key)) values.Remove(Recipients.LegacyKey);
+        if (values.Remove(Recipients.LegacyKey, out var legacy) && !values.ContainsKey(Recipients.Key))
+            values[Recipients.Key] = JsonSerializer.SerializeToElement(Recipients.Normalize(Recipients.FromLegacy(legacy)));
         if (!includeCredentials)
         {
             values.Remove("cwa_api_key");
@@ -170,15 +155,11 @@ internal static class Settings
         }
         if (Path.GetExtension(path).Equals(".csv", StringComparison.OrdinalIgnoreCase))
         {
-            using var writer = new StreamWriter(path, false, new UTF8Encoding(true));
-            writer.WriteLine("key,json");
-            foreach (var (key, value) in values.OrderBy(pair => pair.Key))
-                writer.WriteLine($"{Quote(key)},{Quote(value.GetRawText())}");
+            SettingsCsv.Write(path, values);
             return;
         }
         File.WriteAllText(path, JsonSerializer.Serialize(values, new JsonSerializerOptions { WriteIndented = true }));
 
-        static string Quote(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
     }
 
     internal static int Write(IEnumerable<KeyValuePair<string, JsonElement>> entries)
