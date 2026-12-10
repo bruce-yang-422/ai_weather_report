@@ -12,10 +12,8 @@ from __future__ import annotations
 import csv
 import logging
 import math
-import os
-import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, date
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -31,17 +29,18 @@ try:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.font_manager import FontProperties
-    MATPLOTLIB_IMPORT_ERROR = None
+    _matplotlib_import_error: ImportError | None = None
 except ImportError as exc:
     plt = None
     FontProperties = None
-    MATPLOTLIB_IMPORT_ERROR = exc
+    _matplotlib_import_error = exc
 
 # ==========================================
 # 路徑與日誌
 # ==========================================
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+FORECAST_DAYS = 10
 OUTPUT_DIR = PROJECT_ROOT / "output"
 CACHE_DIR = OUTPUT_DIR / "cache"
 CONFIG_PATH = PROJECT_ROOT / "config" / "config.json"
@@ -174,24 +173,18 @@ DEFAULT_OPEN_METEO_COORDS: Dict[str, Dict[str, float]] = {
 class Config:
     # 基本：地點
     city: str = "新北市"
-    townships: List[str] = None  # 例如 ["五股區", "泰山區"]
-    open_meteo_coords: Dict[str, Dict[str, float]] = None
+    townships: List[str] = field(default_factory=lambda: ["蘆洲區", "泰山區"])
+    open_meteo_coords: Dict[str, Dict[str, float]] = field(
+        default_factory=lambda: {town: dict(coords) for town, coords in DEFAULT_OPEN_METEO_COORDS.items()}
+    )
 
     # 字型（Windows 預設）
     font_path: str = r"C:\Windows\Fonts\msjh.ttc"
-    fallback_fonts: List[str] = None
+    fallback_fonts: List[str] = field(default_factory=lambda: ["Microsoft JhengHei", "SimHei"])
 
     # 資料集
     dataset_3day: str = "F-D0047-069"
     dataset_1week: str = "F-D0047-071"
-
-    def __post_init__(self):
-        if self.townships is None:
-            self.townships = ["蘆洲區", "泰山區"]
-        if self.open_meteo_coords is None:
-            self.open_meteo_coords = dict(DEFAULT_OPEN_METEO_COORDS)
-        if self.fallback_fonts is None:
-            self.fallback_fonts = ["Microsoft JhengHei", "SimHei"]
 
     @classmethod
     def load_from_yaml(cls, path: Path) -> "Config":
@@ -209,7 +202,9 @@ class Config:
 
             font = data.get("font", {}) if isinstance(data, dict) else {}
             font_path = font.get("path", r"C:\Windows\Fonts\msjh.ttc")
-            fallback = font.get("fallback", ["Microsoft JhengHei", "SimHei"])
+            fallback = font.get("fallback")
+            if fallback is None:
+                fallback = ["Microsoft JhengHei", "SimHei"]
 
             return cls(
                 city=city,
@@ -225,7 +220,7 @@ class Config:
 
 def setup_font(cfg: Config) -> None:
     if plt is None or FontProperties is None:
-        logger.warning(f"matplotlib 不可用，跳過字型設置：{MATPLOTLIB_IMPORT_ERROR}")
+        logger.warning(f"matplotlib 不可用，跳過字型設置：{_matplotlib_import_error}")
         return
 
     try:
@@ -387,7 +382,7 @@ class OpenMeteoClient:
             "latitude": latitude,
             "longitude": longitude,
             "timezone": "Asia/Taipei",
-            "forecast_days": 7,
+            "forecast_days": FORECAST_DAYS,
             "models": "best_match",
             "daily": [
                 "weather_code",
@@ -603,7 +598,7 @@ def _to_wide_column_name(
 
 
 def _flatten_element_value_rows(
-    element_values: List[Dict[str, Any]],
+    element_values: List[Any],
     base_row: Dict[str, Any],
 ) -> List[Dict[str, str]]:
     rows: List[Dict[str, str]] = []
@@ -1172,7 +1167,7 @@ def build_open_meteo_weekly_daily_forecast(data: Dict[str, Any]) -> List[DailyFo
     hourly_by_date = _aggregate_open_meteo_hourly_by_date(hourly)
 
     out: List[DailyForecast] = []
-    for i, day_str in enumerate(times[:7]):
+    for i, day_str in enumerate(times[:FORECAST_DAYS]):
         d0 = datetime.fromisoformat(day_str).date()
         code = weather_codes[i] if i < len(weather_codes) else None
         pop = pop_max[i] if i < len(pop_max) else None
@@ -1605,15 +1600,20 @@ def merge_daily_forecasts(
     om_list: List[DailyForecast],
 ) -> List[DailyForecast]:
     """依日期對齊，逐日合併 CWA 與 Open-Meteo 預報列表。"""
-    if not cwa_list:
-        return om_list
-    if not om_list:
-        return cwa_list
+    cwa_by_date = {f.d: f for f in cwa_list}
     om_by_date = {f.d: f for f in om_list}
-    return [
-        merge_daily_forecast(cwa, om_by_date[cwa.d]) if cwa.d in om_by_date else cwa
-        for cwa in cwa_list
-    ]
+    dates = sorted(cwa_by_date.keys() | om_by_date.keys())[:FORECAST_DAYS]
+    merged = []
+    for day in dates:
+        cwa = cwa_by_date.get(day)
+        om = om_by_date.get(day)
+        if cwa is not None and om is not None:
+            merged.append(merge_daily_forecast(cwa, om))
+        elif cwa is not None:
+            merged.append(cwa)
+        elif om is not None:
+            merged.append(om)
+    return merged
 
 
 def merge_snapshots(cwa_snap: ShortTermSnapshot, om_snap: ShortTermSnapshot) -> ShortTermSnapshot:
@@ -1651,10 +1651,10 @@ def generate_image_report(
     conditions: List[str],
     rain_probs: List[Optional[int]],
     humidities: List[Optional[float]],
-    title: str = "未來 7 天天氣預報 (CWA)",
+    title: str = "天氣預報",
 ) -> None:
     if plt is None:
-        logger.warning(f"matplotlib 不可用，跳過圖表報表生成：{MATPLOTLIB_IMPORT_ERROR}")
+        logger.warning(f"matplotlib 不可用，跳過圖表報表生成：{_matplotlib_import_error}")
         return
 
     n = len(days)
@@ -1698,7 +1698,7 @@ def generate_image_report(
     table.auto_set_font_size(False)
     table.set_fontsize(10)
 
-    # header 給 1.8 倍高，剩餘平分給 7 筆資料列
+    # header 給 1.8 倍高，剩餘平分給各日資料列
     _n_data = len(cell_text)
     _header_h = 1.0 / (_n_data + 1) * 1.8
     _data_h = (1.0 - _header_h) / _n_data
@@ -1863,11 +1863,10 @@ class StructuredTextReportGenerator:
             lines.append(wind_warning)
 
         lines.append("")
-        lines.append("📅 未來一週")
+        lines.append(f"📅 {len(daily)} 天天氣預報")
 
         # 從第二天開始列（避免與今日重複）
-        for i in range(1, min(7, len(daily))):
-            di = daily[i]
+        for di in daily[1:FORECAST_DAYS]:
             day_name = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"][di.d.weekday()]
             icon = cls.get_icon(di.condition)
 
@@ -2083,11 +2082,11 @@ def main() -> None:
     using_cwa = data_071 is not None
     using_om = bool(open_meteo_weekly)
     if using_cwa and using_om:
-        chart_title = "未來 7 天天氣預報 (CWA + Open-Meteo)"
+        chart_source = "CWA + Open-Meteo"
     elif using_om:
-        chart_title = "未來 7 天天氣預報 (Open-Meteo)"
+        chart_source = "Open-Meteo"
     else:
-        chart_title = "未來 7 天天氣預報 (CWA)"
+        chart_source = "CWA"
 
     # 3) 產生輸出（每個鄉鎮一份文字報告；圖表以第一個鄉鎮為主）
     #    你若要把兩個鄉鎮都畫成圖，可擴充為多張圖或合併圖。
@@ -2095,18 +2094,19 @@ def main() -> None:
         raise ValueError("config.json 未設定任何 townships")
 
     primary = cfg.townships[0]
-    daily = weekly_by_town.get(primary, [])
+    daily = weekly_by_town.get(primary, [])[:FORECAST_DAYS]
     if not daily:
-        raise RuntimeError(f"未取得 {primary} 的 1 週資料，請檢查 LocationName 是否正確")
+        raise RuntimeError(f"未取得 {primary} 的每日預報資料，請檢查 LocationName 是否正確")
 
-    days = [_to_mmdd_weekday(x.d) for x in daily[:7]]
-    conditions = [x.condition for x in daily[:7]]
-    tmax = [x.tmax for x in daily[:7]]
-    tmin = [x.tmin for x in daily[:7]]
-    day_feels = [x.feel_day for x in daily[:7]]
-    night_feels = [x.feel_night for x in daily[:7]]
-    rain_probs = [x.pop for x in daily[:7]]
-    humidities = [x.humidity for x in daily[:7]]
+    days = [_to_mmdd_weekday(x.d) for x in daily]
+    conditions = [x.condition for x in daily]
+    tmax = [x.tmax for x in daily]
+    tmin = [x.tmin for x in daily]
+    day_feels = [x.feel_day for x in daily]
+    night_feels = [x.feel_night for x in daily]
+    rain_probs = [x.pop for x in daily]
+    humidities = [x.humidity for x in daily]
+    chart_title = f"{len(daily)} 天天氣預報 ({chart_source})"
 
     # 圖表
     img_path = OUTPUT_DIR / "weather_report.png"

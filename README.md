@@ -10,11 +10,11 @@
 
 ## 功能特色
 
-- **雙資料源合併**：CWA + Open-Meteo 同時取得，依預報天數加權合併，提升 7 日預報穩定性
+- **雙資料源合併**：Python 版依日期合併 CWA 與 Open-Meteo，最多提供含今天在內的 10 天預報。超出 CWA 一週涵蓋範圍的日期由 Open-Meteo 提供。
 - **多區域同時查詢**：可設定多個行政區（如蘆洲區、泰山區），各自產出獨立報告
 - **進階體感溫度**：日間 / 夜間分開估算，融合官方體感、Open-Meteo、露點、濕度、風速、日照、雲量、地表溫度、陰影估算、MRT、熱指數與風寒修正
-- **圖像化天氣報表**：未來 7 日溫度折線 + 降雨機率長條雙軸圖（`weather_report.png`）
-- **文字報告**：逐區天氣日報，含今日概況、未來一週預覽、機車通勤貼心提醒
+- **圖像化天氣報表**：氣溫折線與降雨機率長條雙軸圖（`weather_report.png`）
+- **文字報告**：逐區天氣日報，含今日概況、後續預報與機車通勤提醒
 - **API 金鑰保護**：CWA 憑證存於 `cwa_api.env`，已列入 `.gitignore` 不會上傳 GitHub
 
 ---
@@ -132,11 +132,11 @@ python -m weather_report.generate_report
 
 | 檔案 | 說明 |
 |------|------|
-| `weather_report.png` | 未來 7 日圖像化天氣報表（850px） |
+| `weather_report.png` | 最多 10 天的圖像化天氣報表（850px） |
 | `weather_analysis_<區名>.txt` | 各區文字日報 |
 | `weather_raw_069.csv` / `weather_raw_071.csv` | CWA 原始資料（寬表） |
 | `weather_raw_069_long.csv` / `weather_raw_071_long.csv` | CWA 原始資料（長表） |
-| `weather_raw_open_meteo.csv` | Open-Meteo 7 日每日資料 |
+| `weather_raw_open_meteo.csv` | Open-Meteo 10 天每日資料 |
 | `weather.log` | 執行紀錄（每次覆蓋） |
 
 ---

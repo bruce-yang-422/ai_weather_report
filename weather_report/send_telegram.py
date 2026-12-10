@@ -12,6 +12,7 @@ import re
 import sys
 from html import escape
 from pathlib import Path
+from typing import Any
 from unicodedata import east_asian_width
 
 import requests
@@ -38,7 +39,7 @@ def load_dotenv(path: Path) -> dict[str, str]:
     return values
 
 
-def load_config(path: Path) -> dict:
+def load_config(path: Path) -> dict[str, Any]:
     try:
         config = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
     except yaml.YAMLError as error:
@@ -71,7 +72,7 @@ def compact_lines(text: str, width: int = 32) -> str:
 
 
 def format_line(line: str, title: bool) -> str:
-    if title or line.startswith(("🌤️ 今日概況", "🛵 風力提醒", "📅 未來一週", "💡 貼心提醒")):
+    if title or line.startswith(("🌤️ 今日概況", "🛵 風力提醒", "📅 ", "💡 貼心提醒")):
         return f"<b>{escape(compact_lines(line), quote=False)}</b>"
 
     forecast = re.fullmatch(r"- (週.\(\d{2}-\d{2}\))：\s*(.*?) 氣溫 (.*?) / 體感 (.*?) / 降雨 ([^（]+)(?:（(.*)）)?", line)
@@ -115,7 +116,7 @@ def format_messages(path: Path) -> list[str]:
     return messages
 
 
-def report_source(report: dict) -> tuple[str, Path]:
+def report_source(report: dict[str, Any]) -> tuple[str, Path]:
     relative_path = report.get("path")
     report_type = report.get("type", "document")
     if not isinstance(relative_path, str) or not relative_path.strip():
@@ -131,7 +132,7 @@ def report_source(report: dict) -> tuple[str, Path]:
     return report_type, path
 
 
-def send_report(token: str, chat_id: str | int, report: dict, timeout: int) -> None:
+def send_report(token: str, chat_id: str | int, report: dict[str, Any], timeout: int) -> None:
     report_type, path = report_source(report)
     if report_type == "text":
         for message in format_messages(path):
