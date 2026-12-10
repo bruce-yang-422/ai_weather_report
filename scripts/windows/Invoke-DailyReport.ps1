@@ -1,7 +1,7 @@
 # Run the complete weather report workflow on demand or from Task Scheduler.
 $ErrorActionPreference = 'Stop'
 
-$reportRoot = $PSScriptRoot
+$reportRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $pythonExe = Join-Path $reportRoot '.venv\Scripts\python.exe'
 $logDirectory = Join-Path $reportRoot 'output\scheduled'
 New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
@@ -13,7 +13,7 @@ try {
     if (-not (Test-Path -LiteralPath $pythonExe)) {
         throw "Python virtual environment missing: $pythonExe"
     }
-    & $pythonExe (Join-Path $reportRoot 'main.py') > $logPath 2>&1
+    & $pythonExe -m weather_report > $logPath 2>&1
     $reportExitCode = $LASTEXITCODE
     Add-Content -LiteralPath $logPath -Value "`nExit code: $reportExitCode" -Encoding UTF8
 } catch {

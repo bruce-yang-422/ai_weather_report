@@ -4,16 +4,16 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <ApplicationIcon>branding\weather-report-icon.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\Branding\weather-report-icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.4" />
     <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.2" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.4" />
-    <EmbeddedResource Include="branding/weather-report-icon.ico" LogicalName="WeatherReport.AppIcon" />
-    <EmbeddedResource Include="branding/weather-report-logo.png" LogicalName="WeatherReport.BrandLogo" />
-    <EmbeddedResource Include="data/taiwan-districts.json" LogicalName="WeatherReport.DistrictCatalog" />
+    <EmbeddedResource Include="Assets/Branding/weather-report-icon.ico" LogicalName="WeatherReport.AppIcon" />
+    <EmbeddedResource Include="Assets/Branding/weather-report-logo.png" LogicalName="WeatherReport.BrandLogo" />
+    <EmbeddedResource Include="Assets/Data/taiwan-districts.json" LogicalName="WeatherReport.DistrictCatalog" />
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.4.1-pre1" />
   </ItemGroup>
   <Target Name="ExcludePublishDebugSymbols" AfterTargets="Publish"

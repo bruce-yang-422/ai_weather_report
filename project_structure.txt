@@ -1,39 +1,55 @@
 📁 ai_weather_report
-├── 📂 .obsidian
-│   ├── 📋 app.json
-│   ├── 📋 appearance.json
-│   ├── 📋 core-plugins.json
-│   └── 📋 workspace.json
-├── 📁 .venv
+├── 📁 .obsidian …
+├── 📁 .venv …
 ├── 📂 config
 │   ├── 📋 config.json
+│   ├── 📋 desktop-settings.example.json
 │   └── 📋 telegram_send_list.yaml
-├── 📂 output
-│   ├── 📂 cache
-│   │   ├── 📋 F-D0047-069.json
-│   │   └── 📋 F-D0047-071.json
-│   ├── 📊 ... 還有 1 個 .txt 檔案
-│   ├── 📊 ... 還有 2 個 .csv 檔案
-│   ├── 📋 weather.log
-│   ├── 📄 weather_analysis.txt
-│   ├── 📄 weather_analysis_五股區.txt
-│   ├── 📄 weather_analysis_泰山區.txt
-│   ├── 📊 weather_raw_069.csv
-│   ├── 📊 weather_raw_069_long.csv
-│   ├── 📊 weather_raw_071.csv
-│   └── 🖼️ weather_report.png
+├── 📁 output …
+├── 📁 release …
 ├── 📂 scripts
-│   ├── 🐍 telegram_client.py
-│   └── 📂 weather_report
-│       ├── 🐍 generate_report.py
-│       └── 🐍 send_telegram.py
+│   └── 📂 windows
+│       ├── 💻 Disable-DailyReport.ps1
+│       ├── 💻 Enable-DailyReport.ps1
+│       └── 💻 Invoke-DailyReport.ps1
+├── 📂 src
+│   └── 📂 WeatherReport
+│       ├── 📂 Assets
+│       │   ├── 📂 Branding
+│       │   │   ├── 🖼️ weather-report-icon.ico
+│       │   │   ├── 🎨 weather-report-icon.svg
+│       │   │   ├── 🖼️ weather-report-logo.ico
+│       │   │   ├── 🖼️ weather-report-logo.png
+│       │   │   └── 🎨 weather-report-logo.svg
+│       │   └── 📂 Data
+│       │       └── 📋 taiwan-districts.json
+│       ├── 📁 bin …
+│       ├── 📁 obj …
+│       ├── 📄 .gitignore
+│       ├── 💎 DailySchedule.cs
+│       ├── 💎 DistrictCatalog.cs
+│       ├── 💎 Program.cs
+│       ├── 💎 Recipients.cs
+│       ├── 💎 SettingsCsv.cs
+│       ├── 💎 SettingsFiles.cs
+│       ├── 💎 View.cs
+│       ├── 📄 WeatherApplication.axaml
+│       ├── 💎 WeatherApplication.cs
+│       ├── 💎 WeatherJob.cs
+│       ├── 📄 WeatherReport.csproj
+│       └── 💎 WeatherWindow.cs
+├── 📂 tools
+│   └── 🐍 generate_project_tree.py
+├── 📂 weather_report
+│   ├── 🐍 __init__.py
+│   ├── 🐍 __main__.py
+│   ├── 🐍 generate_report.py
+│   ├── 🐍 send_telegram.py
+│   └── 🐍 telegram_client.py
+├── 📄 .gitignore
 ├── 📜 LICENSE
 ├── 📖 README.md
 ├── 🔧 cwa_api.env
-├── 🐍 main.py
 ├── 📄 project_structure.txt
-├── 🐍 project_tree_generator.py
 ├── 📋 requirements.txt
-├── 💻 enable_daily_report.ps1
-├── 💻 disable_daily_report.ps1
-└── 💻 run_daily_report.ps1
+└── 🔧 telegram_bot.env

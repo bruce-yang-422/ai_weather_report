@@ -1,6 +1,6 @@
 """每日天氣報告流程入口。
 
-執行方式：python main.py
+執行方式：python -m weather_report
 依序產生天氣報告並發送 Telegram。
 任一步驟失敗即停止，並回傳該步驟的結束碼。
 """
@@ -10,10 +10,10 @@ import sys
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_MODULES = (
-    "scripts.weather_report.generate_report",
-    "scripts.weather_report.send_telegram",
+    "weather_report.generate_report",
+    "weather_report.send_telegram",
 )
 
 

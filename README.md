@@ -23,29 +23,13 @@
 
 ```text
 ai_weather_report/
-├── config/
-│   ├── config.json                    # 地點、字型設定
-│   └── telegram_send_list.yaml       # Telegram 收件名單與報告設定（本地）
-├── output/                            # 執行後自動產出（不納入版控）
-│   ├── weather_report.png             # 7 日圖表
-│   ├── weather_analysis_蘆洲區.txt
-│   ├── weather_analysis_泰山區.txt
-│   ├── weather_analysis.txt           # 主要區域的報告（向下相容）
-│   ├── weather_raw_069.csv            # CWA 3天逐3小時（寬表）
-│   ├── weather_raw_069_long.csv       # CWA 3天逐3小時（長表）
-│   ├── weather_raw_071.csv            # CWA 1週逐12小時（寬表）
-│   ├── weather_raw_071_long.csv       # CWA 1週逐12小時（長表）
-│   ├── weather_raw_open_meteo.csv     # Open-Meteo 7日每日資料
-│   └── weather.log
-├── scripts/
-│   ├── telegram_client.py            # 共用 Telegram API
-│   └── weather_report/               # main.py 的每日報告流程
-│       ├── generate_report.py        # 產生報告
-│       └── send_telegram.py          # 發送 Telegram
-├── cwa_api.env                        # CWA API 金鑰（本地，不納入版控）
-├── enable_daily_report.ps1           # 開啟 Windows 每日排程
-├── disable_daily_report.ps1          # 關閉 Windows 每日排程
-├── run_daily_report.ps1              # 手動執行與排程共用入口
+├── config/              # Python 設定、收件名單與桌面版設定範例
+├── weather_report/      # Python 套件、報告產生與 Telegram 發送
+├── src/WeatherReport/   # Avalonia 桌面專案及 Assets/
+├── scripts/windows/     # Windows 工作排程與手動執行腳本
+├── tools/               # 目錄樹產生器
+├── output/              # 本機報告、快取與日誌
+├── release/             # 發佈版執行檔
 └── requirements.txt
 ```
 
@@ -103,14 +87,14 @@ CWA_SKIP_SSL_VERIFY=true   # 若遇到 SSL 驗證失敗可啟用
 
 ### C# Windows 免安裝版
 
-C# 版位於 `WeatherReport.CSharp/`，桌面介面使用 Avalonia UI，可獨立執行。Windows x64 的單檔輸出位置是
-`WeatherReport.CSharp/publish/WeatherReport.exe`。開發機可用 .NET 10 SDK 重新封裝：
+C# 版位於 `src/WeatherReport/`，桌面介面使用 Avalonia UI，可獨立執行。Windows x64 的單檔輸出位置是
+`release/WeatherReport.exe`。開發機可用 .NET 10 SDK 重新封裝：
 
 ```powershell
-dotnet publish .\WeatherReport.CSharp\WeatherReport.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -o .\WeatherReport.CSharp\publish
+dotnet publish .\src\WeatherReport\WeatherReport.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -o .\release
 ```
 
-1. 從「預報地區」選擇縣市、勾選行政區，再指定圖表主區。程式內建臺灣 22 縣市、368 個鄉鎮市區及官方預報點座標，並依縣市選擇天氣資料集。座標和縣市資料集來自[中央氣象署鄉鎮天氣預報資料](https://opendata.cwa.gov.tw/opendatadoc/Forecast/F-D0047-001_093.pdf)。也可從「匯入／匯出」沿用原有 `config/config.json` 或參考 `WeatherReport.CSharp/settings.example.json`。
+1. 從「預報地區」選擇縣市、勾選行政區，再指定圖表主區。程式內建臺灣 22 縣市、368 個鄉鎮市區及官方預報點座標，並依縣市選擇天氣資料集。座標和縣市資料集來自[中央氣象署鄉鎮天氣預報資料](https://opendata.cwa.gov.tw/opendatadoc/Forecast/F-D0047-001_093.pdf)。也可從「匯入／匯出」沿用原有 `config/config.json` 或參考 `config/desktop-settings.example.json`。
 2. 從「API 憑證」輸入金鑰，再到「Telegram 收件人」新增個人或群組。個人 ID 為正整數，群組 ID 為負整數，例如 `-1001234567890`。可填自訂名稱辨識收件人，匯入匯出時使用選填的 `name` 欄位。憑證留空會嘗試讀取 `CWA_AUTHORIZATION`、`TELEGRAM_BOT_TOKEN` 環境變數或資料目錄、目前工作目錄、EXE 目錄下的對應 `.env` 檔。尚未建立收件人清單時，仍可讀取舊的逗號分隔 ID 設定或 `TELEGRAM_CHAT_IDS`。
 3. 從「排程時間」新增或移除每日執行時間，預設 08:00，可設定多個 24 小時制時間。「總覽」顯示目前排程，並提供「開啟排程」、「關閉排程」及「產生並發送報告」。排程以 Windows 本地時間執行，需登入 Windows。若要切換到 C# 版排程，先停用原 Python 排程，避免重複發送。
 
@@ -122,23 +106,27 @@ C# 版重新實作中央氣象署與 Open-Meteo 預報、輸出與 Telegram 圖�
 
 ### Python 版
 
+在專案根目錄執行 `python -m weather_report` 可依序產生並發送報告。
+
+更新目錄樹可執行 `python -X utf8 tools/generate_project_tree.py`。
+
 在 `config/telegram_send_list.yaml` 填入收件人的 `chat_id`，以 `active: true` 啟用。Bot Token 可設為環境變數 `TELEGRAM_BOT_TOKEN`，或填入專案根目錄的 `telegram_bot.env`。名單和憑證檔都由 Git 忽略。
 
 ```bash
-python -m scripts.weather_report.send_telegram --dry-run
+python -m weather_report.send_telegram --dry-run
 ```
 
 ```bash
-python -m scripts.weather_report.generate_report
+python -m weather_report.generate_report
 ```
 
 在 Windows 上手動執行主流程。它會產生報告、發送 Telegram，並在結束後顯示日誌：
 
 ```powershell
-.\run_daily_report.ps1
+.\scripts\windows\Invoke-DailyReport.ps1
 ```
 
-執行 `.\enable_daily_report.ps1` 開啟每日 08:00 排程，工作不存在時會建立。執行 `.\disable_daily_report.ps1` 暫停排程，手動執行仍可使用。每次執行的日誌存於 `output/scheduled/`。
+執行 `.\scripts\windows\Enable-DailyReport.ps1` 開啟每日 08:00 排程，工作不存在時會建立。執行 `.\scripts\windows\Disable-DailyReport.ps1` 暫停排程，手動執行仍可使用。每次執行的日誌存於 `output/scheduled/`。
 
 執行完成後，`output/` 資料夾會產出：
 

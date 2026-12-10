@@ -2,7 +2,7 @@
 
 Bot Token 優先從環境變數讀取，預設備用來源為 telegram_bot.env。
 每日預設只傳送天氣圖表。設定為 text 的報告可用 HTML 文字傳送，長文字會拆成多則。
-執行方式：python -m scripts.weather_report.send_telegram
+執行方式：python -m weather_report.send_telegram
 可加 --dry-run 檢查設定與報告檔案。
 """
 
@@ -17,10 +17,10 @@ from unicodedata import east_asian_width
 import requests
 import yaml
 
-from scripts.telegram_client import send_file, send_message
+from .telegram_client import send_file, send_message
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "config" / "telegram_send_list.yaml"
 
 

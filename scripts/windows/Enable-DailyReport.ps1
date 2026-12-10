@@ -7,12 +7,12 @@ if ($task) {
         Enable-ScheduledTask -InputObject $task | Out-Null
     }
 } else {
-    $runner = Join-Path $PSScriptRoot 'run_daily_report.ps1'
-    $action = New-ScheduledTaskAction -Execute 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $runner + '"') -WorkingDirectory $PSScriptRoot
+    $runner = Join-Path $PSScriptRoot 'Invoke-DailyReport.ps1'
+    $action = New-ScheduledTaskAction -Execute 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $runner + '"') -WorkingDirectory (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
     $trigger = New-ScheduledTaskTrigger -Daily -At '08:00'
     $principal = New-ScheduledTaskPrincipal -UserId ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 2)
-    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Run ai_weather_report/main.py daily at 08:00 Taipei local time; generate, copy and send the weather report.' | Select-Object TaskName,State
+    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Run the weather_report workflow daily at 08:00 local time.' | Select-Object TaskName,State
 }
 Get-ScheduledTask -TaskName $taskName | Select-Object TaskName,State
 Get-ScheduledTaskInfo -TaskName $taskName | Select-Object NextRunTime

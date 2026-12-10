@@ -4,7 +4,7 @@
 整合 CWA 三天逐三小時與一週逐十二小時預報，以及 Open-Meteo 資料。
 圖表 weather_report.png、文字 weather_analysis.txt、各地區分析與日誌
 存於 output/，供後續發送流程使用。
-執行方式：python -m scripts.weather_report.generate_report
+執行方式：python -m weather_report.generate_report
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ except ImportError as exc:
 # 路徑與日誌
 # ==========================================
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = PROJECT_ROOT / "output"
 CACHE_DIR = OUTPUT_DIR / "cache"
 CONFIG_PATH = PROJECT_ROOT / "config" / "config.json"
