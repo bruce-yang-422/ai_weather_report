@@ -24,7 +24,7 @@ internal sealed class WeatherJob
         using var executionLock = OpenExecutionLock();
         var location = settings.GetValueOrDefault("location");
         var city = location.Get("city").Str();
-        var towns = location.Get("townships").Items().Select(x => x.Str()).Where(x => x.Length > 0).ToArray();
+        var towns = location.Get("townships").Items().Select(x => x.Str()).Where(x => x.Length > 0).Distinct().ToArray();
         if (city.Length == 0 || towns.Length == 0)
             throw new InvalidOperationException("請先到「預報地區」選擇縣市與行政區，或匯入含預報地區的設定。");
         if (towns.Append(city).Any(name => name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name is "." or ".."))
@@ -52,17 +52,20 @@ internal sealed class WeatherJob
         var meteo = await Task.WhenAll(towns.Select(t => FetchMeteo(city, t, coords.Get(t), DistrictFor(t), offline)));
         var rawMeteo = meteo.SelectMany((data, index) => ReadMeteo(data).Select(day => (Town: towns[index], Day: day))).ToList();
         var reports = new Dictionary<string, List<Day>>();
+        var sources = new Dictionary<string, (bool Cwa, bool Meteo)>();
         for (int i = 0; i < towns.Length; i++)
         {
             string town = towns[i];
-            var cwaDays = ReadCwa(weekPoints.Where(p => p.Town == town));
-            var meteoDays = rawMeteo.Where(row => row.Town == town).Select(row => row.Day);
-            reports[town] = cwaDays.Concat(meteoDays).Where(d => offline || d.Date >= Today)
+            var cwaDays = ReadCwa(weekPoints.Where(p => p.Town == town)).Where(d => offline || d.Date >= Today).ToList();
+            var meteoDays = rawMeteo.Where(row => row.Town == town && (offline || row.Day.Date >= Today)).Select(row => row.Day).ToList();
+            sources[town] = (cwaDays.Count > 0, meteoDays.Count > 0);
+            reports[town] = cwaDays.Concat(meteoDays)
                 .GroupBy(d => d.Date).OrderBy(g => g.Key).Take(7)
                 .Select(g => g.Count() == 1 ? g.First() : Blend(g.First(), g.Last())).ToList();
         }
-        var primary = reports[towns[0]];
-        if (primary.Count == 0) throw new InvalidOperationException($"無法取得 {towns[0]} 的有效預報。未發送舊報告。");
+        var missing = towns.Where(town => reports[town].Count == 0).ToArray();
+        if (missing.Length > 0)
+            throw new InvalidOperationException($"無法取得 {string.Join("、", missing)} 的有效預報。未發送報告。");
 
         if (forecastCity is not null)
         {
@@ -73,10 +76,14 @@ internal sealed class WeatherJob
             Csv("weather_raw_open_meteo.csv", ["地區", "日期", "最高氣溫", "最低氣溫", "最高體感", "最低體感", "降雨機率", "風速", "天氣"],
                 rawMeteo.Select(x => new[] { x.Town, x.Day.Date.ToString("yyyy-MM-dd"), Number(x.Day.High), Number(x.Day.Low),
                     Number(x.Day.FeelHigh), Number(x.Day.FeelLow), Number(x.Day.Rain), Number(x.Day.Wind), x.Day.Condition }));
-        string image = Path.Combine(output, "weather_report.png");
-        Draw(image, primary, weekPoints.Count > 0, rawMeteo.Count > 0);
+        var images = new List<(string Region, string Path)>();
         foreach (var (town, days) in reports)
         {
+            string region = $"{city}{town}";
+            string image = Path.Combine(output, $"weather_report_{region}.png");
+            var (cwa, meteoSource) = sources[town];
+            Draw(image, region, days, cwa, meteoSource);
+            images.Add((region, image));
             string report = Report(town, days, shortPoints.Where(p => p.Town == town));
             File.WriteAllText(Path.Combine(output, $"weather_analysis_{town}.txt"), report);
             if (town == towns[0]) File.WriteAllText(Path.Combine(output, "weather_analysis.txt"), report);
@@ -86,13 +93,16 @@ internal sealed class WeatherJob
             var failures = new List<string>();
             foreach (string chat in chats)
             {
-                try { await SendPhoto(token, chat, image); }
-                catch (InvalidOperationException error) { failures.Add(error.Message); }
+                foreach (var (region, image) in images)
+                {
+                    try { await SendPhoto(token, chat, image, region); }
+                    catch (InvalidOperationException error) { failures.Add($"{region}：{error.Message}"); }
+                }
             }
             if (failures.Count > 0)
-                throw new InvalidOperationException($"Telegram 有 {failures.Count} 位收件人發送失敗：{failures[0]}");
+                throw new InvalidOperationException($"Telegram 有 {failures.Count} 次圖片發送失敗：{failures[0]}");
         }
-        Program.Log($"完成 {primary.Count} 天的報告。Telegram：{(send ? chats.Length : 0)} 位收件人。");
+        Program.Log($"完成 {images.Count} 個行政區的報告。Telegram：{(send ? chats.Length : 0)} 位收件人。");
     }
 
     private static FileStream OpenExecutionLock()
@@ -285,7 +295,7 @@ internal sealed class WeatherJob
         return report.AppendLine().AppendLine("通勤提醒：雨天注意視線，強風時減速，低溫時留意保暖。").ToString();
     }
 
-    private void Draw(string path, List<Day> days, bool cwa, bool meteo)
+    private void Draw(string path, string region, List<Day> days, bool cwa, bool meteo)
     {
         const float left = 56, right = 787, chartTop = 378, chartBottom = 965;
         const float width = right - left;
@@ -323,7 +333,7 @@ internal sealed class WeatherJob
         string DayLabel(Day day) => $"{day.Date:MM-dd}({"日一二三四五六"[(int)day.Date.DayOfWeek]})";
         string Cell(double? value) => value?.ToString("0", Invariant) ?? "-";
         string source = cwa && meteo ? "CWA + Open-Meteo" : cwa ? "CWA" : "Open-Meteo";
-        Text($"未來 7 天天氣預報 ({source})", title, navy, 425, 20);
+        Text($"{region} · {days.Count} 天天氣預報 ({source})", title, navy, 425, 20);
 
         string[] headers = ["日期", "天氣", "最高\n°C", "最低\n°C", "體感°C\n日/夜", "雨%", "濕%"];
         float[] columns = [56, 188, 336, 418, 500, 640, 713, 787];
@@ -464,7 +474,7 @@ internal sealed class WeatherJob
         }
     }
 
-    private static async Task SendPhoto(string token, string chat, string image)
+    private static async Task SendPhoto(string token, string chat, string image, string region)
     {
         try
         {
@@ -474,7 +484,7 @@ internal sealed class WeatherJob
             photo.Headers.ContentType = new MediaTypeHeaderValue("image/png");
             request.Add(photo, "photo", Path.GetFileName(image));
             request.Add(new StringContent(chat), "chat_id");
-            request.Add(new StringContent("每日天氣報告"), "caption");
+            request.Add(new StringContent($"{region} 每日天氣報告"), "caption");
             using var response = await Http.PostAsync($"https://api.telegram.org/bot{token}/sendPhoto", request);
             if (!response.IsSuccessStatusCode) throw new InvalidOperationException($"HTTP {(int)response.StatusCode}");
             using var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync());

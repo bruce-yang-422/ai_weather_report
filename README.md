@@ -94,11 +94,11 @@ C# 版位於 `src/WeatherReport/`，桌面介面使用 Avalonia UI，可獨立�
 dotnet publish .\src\WeatherReport\WeatherReport.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -o .\release
 ```
 
-1. 從「預報地區」選擇縣市、勾選行政區，再指定圖表主區。程式內建臺灣 22 縣市、368 個鄉鎮市區及官方預報點座標，並依縣市選擇天氣資料集。座標和縣市資料集來自[中央氣象署鄉鎮天氣預報資料](https://opendata.cwa.gov.tw/opendatadoc/Forecast/F-D0047-001_093.pdf)。也可從「匯入／匯出」沿用原有 `config/config.json` 或參考 `config/desktop-settings.example.json`。
+1. 從「預報地區」選擇縣市並勾選多個行政區。每區各產生一張帶有地區名稱的圖片，並逐張發送給每位 Telegram 收件人。程式內建臺灣 22 縣市、368 個鄉鎮市區及官方預報點座標，並依縣市選擇天氣資料集。座標和縣市資料集來自[中央氣象署鄉鎮天氣預報資料](https://opendata.cwa.gov.tw/opendatadoc/Forecast/F-D0047-001_093.pdf)。也可從「匯入／匯出」沿用原有 `config/config.json` 或參考 `config/desktop-settings.example.json`。
 2. 從「API 憑證」輸入金鑰，再到「Telegram 收件人」新增個人或群組。個人 ID 為正整數，群組 ID 為負整數，例如 `-1001234567890`。可填自訂名稱辨識收件人，匯入匯出時使用選填的 `name` 欄位。憑證留空會嘗試讀取 `CWA_AUTHORIZATION`、`TELEGRAM_BOT_TOKEN` 環境變數或資料目錄、目前工作目錄、EXE 目錄下的對應 `.env` 檔。尚未建立收件人清單時，仍可讀取舊的逗號分隔 ID 設定或 `TELEGRAM_CHAT_IDS`。
 3. 從「排程時間」新增或移除每日執行時間，預設 08:00，可設定多個 24 小時制時間。「總覽」顯示目前排程，並提供「開啟排程」、「關閉排程」及「產生並發送報告」。排程以 Windows 本地時間執行，需登入 Windows。若要切換到 C# 版排程，先停用原 Python 排程，避免重複發送。
 
-側欄底部可切換亮色或暗色，選擇會保存。底部狀態列用綠色表示就緒或完成、黃色表示處理中或需要確認、紅色表示操作失敗，並附文字說明。
+側欄底部的太陽或月亮圖示可切換亮色與暗色，選擇會保存。底部狀態列用綠色表示就緒或完成、黃色表示處理中或需要確認、紅色表示操作失敗，並附文字說明。
 
 設定保存在 `%LOCALAPPDATA%\WeatherReport.CSharp\settings.sqlite`。首頁的「開啟報告資料夾」會開啟同一資料夾下的 `output`，其中有圖表、文字、CSV 和快取。請將 EXE 放在固定位置再啟用排程。匯入會更新同名設定並保留其他欄位。CSV 以 UTF-8 BOM 輸出，可用 Excel 開啟。表頭和固定值使用英文，例如 `recipient_type`、`person`、`group`，地名和自訂名稱保留原文。匯入請使用新版 CSV 或 JSON 設定檔。SQLite 內的憑證是明文，匯出時預設排除 API Key 和 Bot Token。
 

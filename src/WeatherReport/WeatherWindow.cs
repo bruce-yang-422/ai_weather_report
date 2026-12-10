@@ -59,10 +59,30 @@ internal sealed class WeatherWindow : Window
         AddNavigation("匯入／匯出", TransferPage);
         var pane = new Grid { ColumnDefinitions = new ColumnDefinitions("196,*") };
         var sidebar = new DockPanel();
-        var appearance = View.Button(View.IsLight ? "切換暗色" : "切換亮色", () => { }, "nav");
-        appearance.HorizontalAlignment = HorizontalAlignment.Stretch;
-        appearance.HorizontalContentAlignment = HorizontalAlignment.Left;
+        var appearance = View.Button("", () => { }, "nav");
+        appearance.HorizontalAlignment = HorizontalAlignment.Left;
+        appearance.HorizontalContentAlignment = HorizontalAlignment.Center;
+        appearance.VerticalContentAlignment = VerticalAlignment.Center;
+        appearance.Width = 42;
+        appearance.Height = 42;
+        appearance.Padding = new Thickness(0);
         appearance.Margin = new Thickness(15, 0, 15, 14);
+        var themeIcon = new PathIcon { Width = 20, Height = 20 };
+        themeIcon.Bind(PathIcon.ForegroundProperty, new Avalonia.Data.Binding(nameof(Button.Foreground)) { Source = appearance });
+        appearance.Content = themeIcon;
+        var moon = Geometry.Parse("M 20,15 A 9,9 0 1 1 9,4 A 8,8 0 0 0 20,15 Z");
+        var sun = Geometry.Parse("M 17,12 A 5,5 0 1 1 7,12 A 5,5 0 1 1 17,12 Z " +
+            "M 11,2 H 13 V 5 H 11 Z M 11,19 H 13 V 22 H 11 Z M 2,11 H 5 V 13 H 2 Z M 19,11 H 22 V 13 H 19 Z " +
+            "M 4.2,5.6 L 5.6,4.2 L 7.7,6.3 L 6.3,7.7 Z M 16.3,17.7 L 17.7,16.3 L 19.8,18.4 L 18.4,19.8 Z " +
+            "M 4.2,18.4 L 6.3,16.3 L 7.7,17.7 L 5.6,19.8 Z M 16.3,6.3 L 18.4,4.2 L 19.8,5.6 L 17.7,7.7 Z");
+        UpdateThemeButton();
+        void UpdateThemeButton()
+        {
+            string label = View.IsLight ? "切換暗色" : "切換亮色";
+            themeIcon.Data = View.IsLight ? moon : sun;
+            AutomationProperties.SetName(appearance, label);
+            ToolTip.SetTip(appearance, label);
+        }
         appearance.Click += (_, _) =>
         {
             try
@@ -70,7 +90,7 @@ internal sealed class WeatherWindow : Window
                 bool light = !View.IsLight;
                 Settings.Write(new Dictionary<string, JsonElement> { ["ui_theme"] = JsonSerializer.SerializeToElement(light ? "light" : "dark") });
                 View.SetTheme(light);
-                appearance.Content = light ? "切換暗色" : "切換亮色";
+                UpdateThemeButton();
                 SetStatus(Status.Success, light ? "已套用亮色外觀。" : "已套用暗色外觀。");
             }
             catch (Exception error) { SetStatus(Status.Error, error.Message); }
@@ -148,12 +168,12 @@ internal sealed class WeatherWindow : Window
         }
     }
 
-    private Control Manage(string section, string title, string description, Button? save, params Control[] content)
+    private Control Manage(string section, string title, string description, Control? commands, params Control[] content)
     {
-        if (save is not null && commandBar is not null)
+        if (commands is not null && commandBar is not null)
         {
-            save.HorizontalAlignment = HorizontalAlignment.Right;
-            pageCommands.Content = save;
+            if (commands is Button button) button.HorizontalAlignment = HorizontalAlignment.Right;
+            pageCommands.Content = commands;
             commandBar.IsVisible = true;
         }
         var pageHeading = View.Stack(5, View.Text(section, 12, View.Accent, FontWeight.SemiBold),
@@ -185,7 +205,7 @@ internal sealed class WeatherWindow : Window
             }, primary: true);
         reportButton.IsEnabled = hasLocation;
         var runCard = View.Card(View.Stack(12, View.Text("立即執行", 20, View.Ink, FontWeight.SemiBold),
-            View.Text(hasLocation ? $"圖表主區：{city} {towns[0]}　｜　Telegram 收件人：{recipients} 位"
+            View.Text(hasLocation ? $"預報地區：{city} {towns.Length} 區（每區一張圖）　｜　Telegram 收件人：{recipients} 位"
                 : "尚未設定預報地區。請先選擇要產生圖表的行政區。", 14, View.Muted),
             View.Actions(reportButton, View.Button("開啟報告資料夾", OpenOutput))));
         var shortcuts = View.Card(View.Stack(9, View.Text("設定捷徑", 18, View.Ink, FontWeight.SemiBold), View.Actions(
@@ -222,17 +242,17 @@ internal sealed class WeatherWindow : Window
         var county = new ComboBox { ItemsSource = DistrictCatalog.Cities, PlaceholderText = "選擇縣市",
             SelectedItem = savedCity, HorizontalAlignment = HorizontalAlignment.Stretch };
         AutomationProperties.SetName(county, "縣市");
-        var primary = new ComboBox { PlaceholderText = "先勾選行政區", HorizontalAlignment = HorizontalAlignment.Stretch };
-        AutomationProperties.SetName(primary, "圖表主區");
-        var search = View.Field("搜尋行政區");
-        var rows = new StackPanel { Spacing = 2 };
-        var summary = View.Text("", 13, View.Muted);
-        var save = ButtonAsync("儲存預報地區", () =>
+        var search = View.Field("輸入行政區名稱");
+        var rows = new StackPanel();
+        var selectedOnly = new CheckBox { Content = "只看已選" };
+        var empty = View.Text("", 14, View.Muted);
+        var summary = View.Text("", 14, View.Ink, FontWeight.SemiBold);
+        var save = ButtonAsync("儲存變更", () =>
         {
-            if (county.SelectedItem is not ForecastCity city || primary.SelectedItem is not string mainDistrict ||
+            if (county.SelectedItem is not ForecastCity city ||
                 !selected.TryGetValue(city.Name, out var chosen) || chosen.Count == 0)
                 throw new InvalidDataException("請選擇縣市，並至少勾選一個行政區。");
-            var towns = chosen.Prepend(mainDistrict).Distinct().ToArray();
+            var towns = chosen.Distinct().ToArray();
             var coords = new Dictionary<string, JsonElement>();
             foreach (string name in towns)
             {
@@ -246,21 +266,22 @@ internal sealed class WeatherWindow : Window
             {
                 ["location"] = JsonSerializer.SerializeToElement(new { city = city.Name, townships = towns, open_meteo_coords = coords })
             });
-            return Task.FromResult($"已儲存 {city.Name}的 {towns.Length} 個行政區，圖表主區為{mainDistrict}。");
+            return Task.FromResult($"已儲存 {city.Name}的 {towns.Length} 個行政區，每區各產生一張圖。");
         }, primary: true);
         county.SelectionChanged += (_, _) =>
         {
             search.Text = "";
-            primary.SelectedItem = null;
             Render();
             SetStatus(Status.Attention, "請勾選行政區並儲存。");
         };
         search.TextChanged += (_, _) => RenderRows();
+        selectedOnly.IsCheckedChanged += (_, _) => RenderRows();
         Render();
-        return Manage("預報資料", "預報地區", "選擇要取得預報的行政區，並指定每日圖表的主區。", save,
-            View.Card(View.Stack(12, View.Columns("*,*", View.Labelled("縣市", county), View.Labelled("圖表主區", primary)), summary)),
-            View.Card(View.Stack(10, search, View.Columns("*,175", View.Text("行政區", 13, View.Muted),
-                View.Text("官方預報點座標", 13, View.Muted)), rows)));
+        return Manage("預報資料", "預報地區", "每個已選地區各產生一張天氣圖。", View.Columns("*,Auto", summary, save),
+            View.Card(View.Stack(12,
+                View.Columns("*,*", View.Labelled("縣市", county), View.Labelled("搜尋行政區", search)))),
+            View.Card(View.Stack(8,
+                View.Columns("*,Auto", View.Text("行政區", 18, View.Ink, FontWeight.SemiBold), selectedOnly), empty, rows)));
 
         List<string> Choices(ForecastCity city)
         {
@@ -272,51 +293,57 @@ internal sealed class WeatherWindow : Window
         void Render()
         {
             var city = county.SelectedItem as ForecastCity;
-            var chosen = city is null ? [] : Choices(city).ToArray();
-            string? current = primary.SelectedItem as string;
-            primary.ItemsSource = chosen;
-            primary.SelectedItem = current is not null && chosen.Contains(current) ? current : chosen.FirstOrDefault();
-            primary.IsEnabled = save.IsEnabled = chosen.Length > 0;
-            search.IsEnabled = city is not null;
-            summary.Text = city is null ? "臺灣 22 縣市、368 個鄉鎮市區。" : Summary(city, chosen);
+            selectedOnly.IsEnabled = search.IsEnabled = city is not null;
+            RenderSelection(city is null ? [] : Choices(city));
             RenderRows();
+        }
+
+        void RenderSelection(List<string> chosen)
+        {
+            save.IsEnabled = chosen.Count > 0;
+            summary.Text = $"已選 {chosen.Count} 區 · 將產生 {chosen.Count} 張圖";
         }
 
         void RenderRows()
         {
             rows.Children.Clear();
+            empty.IsVisible = true;
             if (county.SelectedItem is not ForecastCity city)
             {
-                rows.Children.Add(View.Text("請先選擇縣市。", 14, View.Muted));
+                empty.Text = "請先選擇縣市。";
                 return;
             }
             var chosen = Choices(city);
-            string query = search.Text?.Trim() ?? "";
-            foreach (var district in city.Districts.Where(item => item.Name.Replace('台', '臺').Contains(query.Replace('台', '臺'))))
+            string query = (search.Text?.Trim() ?? "").Replace('台', '臺');
+            bool onlySelected = selectedOnly.IsChecked == true;
+            foreach (var district in city.Districts.Where(item =>
+                (!onlySelected || chosen.Contains(item.Name)) && item.Name.Replace('台', '臺').Contains(query)))
             {
-                var check = new CheckBox { Content = district.Name, IsChecked = chosen.Contains(district.Name) };
-                check.Click += (_, _) =>
+                var check = new CheckBox { Content = district.Name, IsChecked = chosen.Contains(district.Name),
+                    HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(10, 5),
+                    MinHeight = 36, Background = Brushes.Transparent };
+                var row = new Border { Child = check, BorderThickness = new Thickness(0, 0, 0, 1),
+                    BorderBrush = View.Edge, Background = check.IsChecked == true ? View.Sidebar : Brushes.Transparent };
+                check.IsCheckedChanged += (_, _) =>
                 {
                     if (check.IsChecked == true) chosen.Add(district.Name);
                     else chosen.Remove(district.Name);
-                    var current = primary.SelectedItem as string;
-                    primary.ItemsSource = chosen.ToArray();
-                    primary.SelectedItem = current is not null && chosen.Contains(current) ? current : chosen.FirstOrDefault();
-                    primary.IsEnabled = save.IsEnabled = chosen.Count > 0;
-                    summary.Text = Summary(city, chosen);
+                    row.Background = check.IsChecked == true ? View.Sidebar : Brushes.Transparent;
+                    RenderSelection(chosen);
+                    if (onlySelected && check.IsChecked != true)
+                    {
+                        selectedOnly.Focus();
+                        RenderRows();
+                    }
                     SetStatus(Status.Attention, "預報地區已調整，請儲存以套用。");
                 };
                 string coordinate = FormattableString.Invariant($"{district.Latitude:F4}, {district.Longitude:F4}");
-                rows.Children.Add(new Border { BorderBrush = View.Edge, BorderThickness = new Thickness(0, 0, 0, 1),
-                    Child = View.Columns("*,175", check, View.Text(coordinate, 13, View.Muted)) });
+                ToolTip.SetTip(check, $"官方預報點：{coordinate}");
+                rows.Children.Add(row);
             }
-            if (rows.Children.Count == 0) rows.Children.Add(View.Text("找不到符合的行政區。", 14, View.Muted));
+            empty.IsVisible = rows.Children.Count == 0;
+            empty.Text = onlySelected && chosen.Count == 0 ? "尚未選取行政區。" : "找不到符合的行政區。";
         }
-
-        static string Summary(ForecastCity city, IReadOnlyCollection<string> chosen) =>
-            $"已選 {chosen.Count}／{city.Districts.Length} 個行政區" +
-            (chosen.Count == 0 ? "" : $"　{string.Join("、", chosen.Take(6))}" +
-                (chosen.Count > 6 ? $" 等 {chosen.Count} 區" : ""));
     }
 
     private Control CredentialsPage()
