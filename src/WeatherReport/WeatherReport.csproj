@@ -11,9 +11,13 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.2" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.4" />
+    <PackageReference Include="Svg.Skia" Version="4.9.1" />
     <EmbeddedResource Include="Assets/Branding/weather-report-icon.ico" LogicalName="WeatherReport.AppIcon" />
     <EmbeddedResource Include="Assets/Branding/weather-report-logo.png" LogicalName="WeatherReport.BrandLogo" />
     <EmbeddedResource Include="Assets/Data/taiwan-districts.json" LogicalName="WeatherReport.DistrictCatalog" />
+    <EmbeddedResource Include="../../weather_report/assets/weather/*.svg" LogicalName="WeatherReport.WeatherArt.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../weather_report/assets/weather/conditions.json" LogicalName="WeatherReport.WeatherConditions" />
+    <EmbeddedResource Include="Assets/ReportThemes/*.svg" LogicalName="WeatherReport.ReportArt.%(Filename)%(Extension)" />
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.4.1-pre1" />
   </ItemGroup>
   <Target Name="ExcludePublishDebugSymbols" AfterTargets="Publish"

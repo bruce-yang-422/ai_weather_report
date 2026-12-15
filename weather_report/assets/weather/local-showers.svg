@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>局部陣雨</title>
+  <path d="M16 84h20m102-51h29m-40 82h27" fill="none" stroke="#9ED6E5" stroke-width="1.4" stroke-linecap="round" opacity="0.45"/>
+  <defs><linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#E7F8FA"/><stop offset="1" stop-color="#96C5CE"/></linearGradient></defs>
+  <path d="M58 73a16 16 0 1 1 0-32c4 0 8 1 11 4 4-14 16-24 31-24 16 0 29 10 32 24 9-2 17 4 17 13 0 8-7 15-16 15Z" fill="url(#cloud)"/>
+  <path d="M0-10C2-6 6-1 6 3a6 6 0 1 1-12 0c0-4 4-9 6-13Z" transform="translate(88 91) rotate(22) scale(0.8)" fill="#91E2FF"/>
+  <path d="M0-10C2-6 6-1 6 3a6 6 0 1 1-12 0c0-4 4-9 6-13Z" transform="translate(116 95) rotate(22) scale(0.9)" fill="#91E2FF"/>
+  <path d="M0-10C2-6 6-1 6 3a6 6 0 1 1-12 0c0-4 4-9 6-13Z" transform="translate(103 109) rotate(22) scale(0.65)" fill="#91E2FF"/>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>雨天</title>
+  <defs>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#E6F2FF"/>
+      <stop offset="1" stop-color="#8DAFD9"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#73B7E9" stroke-width="1.5" stroke-linecap="round" opacity=".36">
+    <path d="M31 35 14 65m30-53-6 11m5 66-16 29m139-75-11 19m14 21-17 29m-11 3-7 13"/>
+  </g>
+  <path d="M56 78a17 17 0 1 1 1-34c5 0 9 1 13 4 5-15 17-23 31-23 16 0 29 10 33 24 10-2 18 4 18 14 0 8-7 15-16 15Z" fill="url(#cloud)"/>
+  <g fill="#81DAFF">
+    <path d="M66 88c2 9 4 15-1 20a6 6 0 0 1-9-8c3-4 7-8 10-12Z"/>
+    <path d="M94 96c2 9 4 15-1 20a6 6 0 0 1-9-8c3-4 7-8 10-12Z"/>
+    <path d="M124 86c2 9 4 15-1 20a6 6 0 0 1-9-8c3-4 7-8 10-12Z"/>
+  </g>
+</svg>

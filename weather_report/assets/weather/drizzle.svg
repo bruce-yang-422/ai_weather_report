@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>毛毛雨</title>
+  <defs>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#E4F6F4"/>
+      <stop offset="1" stop-color="#94C7D5"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#83CDCF" stroke-linecap="round" stroke-opacity=".34">
+    <path d="M26 33l-4 7m9 37-4 7m23 22-4 7m98-93-4 7m23 32-4 7m-6 34-4 7" stroke-width="2"/>
+  </g>
+  <path d="M59 75a16 16 0 1 1 2-32c4 0 8 1 11 4 5-13 16-21 29-21 15 0 27 10 30 23 8-2 17 4 17 13s-7 13-15 13Z" fill="url(#cloud)"/>
+  <g stroke="#A4EFEB" stroke-width="3.5" stroke-linecap="round">
+    <path d="M63 89l-4 8m19-7-4 8m19-8-4 8m19-8-4 8m19-8-4 8M84 107l-4 8m20-8-4 8m19-8-4 8"/>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>小陣雨</title>
+  <path d="M40 88a57 57 0 0 1 86-67m13 82a43 43 0 0 1-25 16" fill="none" stroke="#9DCED8" stroke-width="1.2" stroke-linecap="round" opacity="0.34"/>
+  <defs><linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#EDF9FF"/><stop offset="1" stop-color="#9AC9E2"/></linearGradient></defs>
+  <path d="M58 73a16 16 0 1 1 0-32c4 0 8 1 11 4 4-14 16-24 31-24 16 0 29 10 32 24 9-2 17 4 17 13 0 8-7 15-16 15Z" fill="url(#cloud)"/>
+  <path d="M0-10C2-6 6-1 6 3a6 6 0 1 1-12 0c0-4 4-9 6-13Z" transform="translate(87 92) rotate(25) scale(0.66)" fill="#91E2FF"/>
+  <path d="M0-10C2-6 6-1 6 3a6 6 0 1 1-12 0c0-4 4-9 6-13Z" transform="translate(110 101) rotate(25) scale(0.76)" fill="#91E2FF"/>
+  <path d="M65 112h16m33 7h21" fill="none" stroke="#91E4F8" stroke-width="2" stroke-linecap="round" opacity="0.66"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>暴風雪</title>
+  <path d="M23 89c7-27 26-53 56-63m55 98c11-6 19-16 22-23" fill="none" stroke="#A8E6F9" stroke-width="1.4" stroke-linecap="round" opacity="0.44"/>
+  <defs><linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#E7FAFF"/><stop offset="1" stop-color="#9BCBEA"/></linearGradient></defs>
+  <path d="M52 73a17 17 0 0 1 0-34c6 0 10 2 14 5 4-14 15-22 29-22 13 0 24 8 28 19 4-3 8-5 13-5 11 0 19 8 19 18 0 11-8 19-20 19Z" fill="url(#cloud)"/>
+  <g transform="translate(55 82) rotate(9) scale(0.7)"><path d="M0-9v18M-8-5l16 10M8-5l-16 10M-3-7l3 3 3-3M-3 7l3-3 3 3" fill="none" stroke="#D5F6FF" stroke-width="1.7" stroke-linecap="round" opacity="1"/></g>
+  <g transform="translate(72 109) rotate(31) scale(0.86)"><path d="M0-9v18M-8-5l16 10M8-5l-16 10M-3-7l3 3 3-3M-3 7l3-3 3 3" fill="none" stroke="#D5F6FF" stroke-width="1.7" stroke-linecap="round" opacity="1"/></g>
+  <g transform="translate(92 92) rotate(6) scale(0.71)"><path d="M0-9v18M-8-5l16 10M8-5l-16 10M-3-7l3 3 3-3M-3 7l3-3 3 3" fill="none" stroke="#D5F6FF" stroke-width="1.7" stroke-linecap="round" opacity="1"/></g>
+  <g transform="translate(112 113) rotate(31) scale(0.9)"><path d="M0-9v18M-8-5l16 10M8-5l-16 10M-3-7l3 3 3-3M-3 7l3-3 3 3" fill="none" stroke="#D5F6FF" stroke-width="1.7" stroke-linecap="round" opacity="1"/></g>
+  <g transform="translate(136 95) rotate(30) scale(0.83)"><path d="M0-9v18M-8-5l16 10M8-5l-16 10M-3-7l3 3 3-3M-3 7l3-3 3 3" fill="none" stroke="#D5F6FF" stroke-width="1.7" stroke-linecap="round" opacity="1"/></g>
+  <g transform="translate(153 78) rotate(7) scale(0.58)"><path d="M0-9v18M-8-5l16 10M8-5l-16 10M-3-7l3 3 3-3M-3 7l3-3 3 3" fill="none" stroke="#D5F6FF" stroke-width="1.7" stroke-linecap="round" opacity="1"/></g>
+  <path d="M15 61c25-15 48-4 67-12m48 39c14-10 26-9 42-18M24 111c24-11 51-5 65-11m29 24c21-9 35-10 52-23" fill="none" stroke="#C0E8FF" stroke-width="2.3" stroke-linecap="round" opacity="0.63"/>
+</svg>

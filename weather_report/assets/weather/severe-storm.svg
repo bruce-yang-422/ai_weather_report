@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>強雷雨</title>
+  <path d="m18 83 16-26h-8l16-28m105 85 18-28h-8l11-15" fill="none" stroke="#BEA1F0" stroke-width="1.5" stroke-linecap="round" opacity="0.52"/>
+  <defs><linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#E4DCFF"/><stop offset="1" stop-color="#9A83C7"/></linearGradient></defs>
+  <path d="M52 73a17 17 0 0 1 0-34c6 0 10 2 14 5 4-14 15-22 29-22 13 0 24 8 28 19 4-3 8-5 13-5 11 0 19 8 19 18 0 11-8 19-20 19Z" fill="url(#cloud)"/>
+  <path d="M98 58 76 90h17l-7 32 34-43h-17l10-21Z" fill="#FFD384"/>
+  <path d="m139 63-13 21h9l-4 14 21-25h-10l5-10Z" fill="#FFE3A9"/>
+  <path d="M54 80l-6.5 15 M68 91l-6.5 15 M127 97l-6.5 15 M149 85l-6.5 15" fill="none" stroke="#A7C7FF" stroke-width="3" stroke-linecap="round" opacity="1"/>
+</svg>

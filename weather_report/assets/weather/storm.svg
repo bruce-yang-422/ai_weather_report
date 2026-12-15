@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>雷雨</title>
+  <defs>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#F2EAFF"/>
+      <stop offset="1" stop-color="#AC9ACD"/>
+    </linearGradient>
+    <linearGradient id="bolt" x2="0" y2="1">
+      <stop stop-color="#FFE9A8"/>
+      <stop offset="1" stop-color="#FFB34C"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="#C7A9F6" stroke-opacity=".35" stroke-width="1.5" stroke-linecap="round">
+    <path d="m17 56 13-19h-7l14-20m115 93 17-24h-8l10-16M25 98l-7 13m34-7-6 10m102-101-6 11"/>
+  </g>
+  <path d="M54 77a16 16 0 1 1 1-32c5 0 9 2 12 4 5-15 17-23 31-23 16 0 29 10 33 23 9-3 19 4 19 14 0 8-7 14-15 14Z" fill="url(#cloud)"/>
+  <path d="m99 60-20 30h16l-8 33 35-43h-18l10-20Z" fill="url(#bolt)"/>
+  <path d="m63 89-7 13m79-13-8 16" stroke="#C7B9FE" stroke-width="3" stroke-linecap="round"/>
+</svg>

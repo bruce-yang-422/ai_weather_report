@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>中等陣雨</title>
+  <path d="M24 86c9-23 21-40 46-51m78 56c-6 21-23 32-44 37" fill="none" stroke="#80B9EC" stroke-width="1.5" stroke-linecap="round" opacity="0.46"/>
+  <defs><linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#EBF3FF"/><stop offset="1" stop-color="#95BAE1"/></linearGradient></defs>
+  <path d="M58 73a16 16 0 1 1 0-32c4 0 8 1 11 4 4-14 16-24 31-24 16 0 29 10 32 24 9-2 17 4 17 13 0 8-7 15-16 15Z" fill="url(#cloud)"/>
+  <path d="M69 83l-6.9 16 M88 91l-6.9 16 M110 83l-6.9 16 M129 91l-6.9 16" fill="none" stroke="#8BDAFF" stroke-width="3.5" stroke-linecap="round" opacity="1"/>
+  <path d="M58 117h28m15-1h28" fill="none" stroke="#A0E6FE" stroke-width="2.1" stroke-linecap="round" opacity="0.7"/>
+</svg>

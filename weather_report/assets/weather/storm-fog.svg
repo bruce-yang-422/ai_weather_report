@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>雷雨有霧</title>
+  <path d="M25 76h21m93-45h24m-15 69h20" fill="none" stroke="#C6B4E8" stroke-width="1.4" stroke-linecap="round" opacity="0.43"/>
+  <defs><linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#E8E4FC"/><stop offset="1" stop-color="#9C9ABE"/></linearGradient></defs>
+  <path d="M52 73a17 17 0 0 1 0-34c6 0 10 2 14 5 4-14 15-22 29-22 13 0 24 8 28 19 4-3 8-5 13-5 11 0 19 8 19 18 0 11-8 19-20 19Z" fill="url(#cloud)"/>
+  <path d="M49 103h103m-84 13h71" fill="none" stroke="#CFCCE7" stroke-width="2.8" stroke-linecap="round" opacity="0.78"/>
+  <path d="M98 58 76 90h17l-7 32 34-43h-17l10-21Z" fill="#FFD78E"/>
+  <path d="M66 81l-5.2 12 M131 83l-5.2 12" fill="none" stroke="#C9C5F4" stroke-width="2.8" stroke-linecap="round" opacity="1"/>
+</svg>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="552" height="112" viewBox="0 0 552 112">
+  <title>末世焦土</title>
+  <defs>
+    <radialGradient id="haze">
+      <stop stop-color="#FA8049" stop-opacity=".55"/>
+      <stop offset=".42" stop-color="#DB572F" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#A03C2A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="eclipse" x2="0%" y2="100%">
+      <stop stop-color="#FFF0C5"/>
+      <stop offset=".5" stop-color="#FF864F"/>
+      <stop offset="1" stop-color="#FFBA76"/>
+    </linearGradient>
+    <linearGradient id="distant">
+      <stop stop-color="#7D382D" stop-opacity="0"/>
+      <stop offset=".31" stop-color="#773B32" stop-opacity=".8"/>
+      <stop offset=".68" stop-color="#754032" stop-opacity=".92"/>
+      <stop offset="1" stop-color="#6A3429" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ground">
+      <stop stop-color="#281510" stop-opacity="0"/>
+      <stop offset=".23" stop-color="#291714" stop-opacity=".96"/>
+      <stop offset=".72" stop-color="#26120E"/>
+      <stop offset="1" stop-color="#291714" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="dust">
+      <stop stop-color="#B2785B" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#995842" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="296" cy="66" rx="158" ry="65" fill="url(#haze)"/>
+  <circle cx="296" cy="55" r="26" fill="none" stroke="#FF6C3B" stroke-opacity=".18" stroke-width="9"/>
+  <circle cx="296" cy="55" r="25" fill="none" stroke="#FFA56E" stroke-opacity=".38" stroke-width="4"/>
+  <circle cx="296" cy="55" r="24" fill="#241410" stroke="url(#eclipse)" stroke-width="1.45"/>
+  <path d="M7 103 48 98 83 84 102 87 128 77 142 82 159 73 182 78 198 71 214 75 235 67 249 74 264 71 277 78 296 78 313 73 329 77 345 70 364 79 379 75 394 83 412 77 431 84 454 83 477 91 498 92 545 103Z" fill="url(#distant)"/>
+  <path d="M0 106 52 102 85 94 107 97 132 90 146 93 164 83 179 86 201 77 217 81 232 74 246 81 258 79 276 86 295 84 314 76 328 71 338 74 350 84 371 88 393 85 409 89 428 87 445 92 471 95 488 100 552 106 478 110 400 106 324 110 273 107 211 110 154 107 90 110 44 108Z" fill="url(#ground)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m85 94 22 3 25-7 14 3 18-10 15 3 22-9 16 4 15-7 14 7 12-2 18 7 19-2 19-8 14-5 10 3 12 10 21 4 22-3 16 4 19-2 17 5" stroke="#E79C75" stroke-width=".8" opacity=".51"/>
+    <path d="m27 105 49-4 15 2 29-5 20 2 20-9 17 3 22-11 20 4 18-7 22 6m79-5 9 7 24 5 15-4 23 7 19-2 26 5 21-1 39 7" stroke="#B37D69" stroke-width=".8" opacity=".39"/>
+    <path d="m220 108 21-11 23-3 12-8m12 2 17 5 3 5 23 5 12 6m-35-11-13 1-12 9m22-15 17-7 17 6 29 3m-180 12 19-3 12-8 28-3 11 2m111 0 16 4 6 7" stroke="#F96737" stroke-width="2.9" opacity=".25"/>
+    <path d="m220 108 21-11 23-3 12-8m12 2 17 5 3 5 23 5 12 6m-35-11-13 1-12 9m22-15 17-7 17 6 29 3m-180 12 19-3 12-8 28-3 11 2m111 0 16 4 6 7" stroke="#F69A63" stroke-width=".85" opacity=".79"/>
+    <path d="m288 88 17 5 3 5 12 3m-54-7 10-8m29 7 17-7 7 3" stroke="#FFE4A4" stroke-width=".65" opacity=".87"/>
+    <path d="M130 61h46m213 6h27m-241-12h26m191 6h50" stroke="#ED8F66" stroke-width=".65" opacity=".25"/>
+  </g>
+  <ellipse cx="270" cy="104" rx="264" ry="8" fill="url(#dust)"/>
+  <g fill="#FFD0A1" opacity=".65">
+    <circle cx="182" cy="65" r=".8"/><circle cx="225" cy="56" r=".8"/><circle cx="259" cy="39" r="1"/>
+    <circle cx="338" cy="40" r="1.05"/><circle cx="350" cy="59" r=".8"/><circle cx="403" cy="69" r=".8"/>
+  </g>
+</svg>

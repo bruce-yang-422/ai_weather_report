@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="552" height="112" viewBox="0 0 552 112">
+  <title>末世冰霜</title>
+  <defs>
+    <linearGradient id="distant">
+      <stop stop-color="#40738C" stop-opacity="0"/>
+      <stop offset=".24" stop-color="#7296AD" stop-opacity=".6"/>
+      <stop offset=".68" stop-color="#668FA7" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#40738C" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ridge" x2="0%" y2="100%">
+      <stop stop-color="#B7D6E7"/>
+      <stop offset=".22" stop-color="#4E7B97"/>
+      <stop offset=".68" stop-color="#234457"/>
+      <stop offset="1" stop-color="#162F40" stop-opacity=".24"/>
+    </linearGradient>
+    <linearGradient id="face" x2="100%" y2="100%">
+      <stop stop-color="#C8E4EF" stop-opacity=".82"/>
+      <stop offset=".33" stop-color="#698FA8" stop-opacity=".66"/>
+      <stop offset="1" stop-color="#355B73" stop-opacity=".05"/>
+    </linearGradient>
+    <linearGradient id="rift" x2="0%" y2="100%">
+      <stop stop-color="#9AEEFF" stop-opacity=".23"/>
+      <stop offset=".64" stop-color="#39D4F7" stop-opacity=".94"/>
+      <stop offset="1" stop-color="#65DDFF" stop-opacity=".06"/>
+    </linearGradient>
+    <radialGradient id="mist">
+      <stop stop-color="#A2CEDE" stop-opacity=".31"/>
+      <stop offset=".62" stop-color="#7FB1CE" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#709FB8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M5 103 49 95 73 82 90 84 112 64 121 67 151 47 169 62 185 57 207 69 235 48 262 53 287 38 313 50 336 35 347 39 367 32 384 42 410 52 427 58 441 54 461 69 489 79 508 85 546 103Z" fill="url(#distant)"/>
+  <path d="M4 103 54 96 76 86 99 87 123 76 137 79 157 63 174 67 188 57 197 61 221 47 233 55 252 46 262 31 275 40 291 32 306 25 312 26 329 12 336 20 341 22 346 35 356 40 372 51 382 47 404 59 416 52 429 62 442 68 451 67 468 80 483 77 509 89 548 104 477 106 413 103 369 107 303 104 252 107 193 105 141 107 90 104 51 106Z" fill="url(#ridge)"/>
+  <g fill="url(#face)">
+    <path d="m329 12-9 18-19 10-11 15-15 6-18 17-24 10 18-20 11-10 10-13 13-5 21-15 6 1Z"/>
+    <path d="m329 13 7 7 5 2 5 13 10 5 16 11-17-4-10-7-5 4-5-11-8 4-2-7-7 10-11 7Z"/>
+    <path d="m252 47 10-16 13 9-11 5-17 18-10 4-9 10-13 5Z"/>
+    <path d="m221 47 12 8 12-6-24 20-23 7-18 15-28 8 10-10 20-13 11-4 11-13Z"/>
+    <path d="m184 61 4-4 9 4-10 4-19 14-16 3-12 10-29 7 19-11 16-8 11-17 17 4Z"/>
+    <path d="m367 49 5 2 10-4 22 12 12-7 13 10 13 6 9-1 17 13-20-6-17 3-14-8-14 3-11-10-14-4-6 3Z"/>
+    <path d="m451 68 17 12 15-3 26 12 19 9-24-5-20 1-17-2-15-8-15 1 13-9Z"/>
+    <path d="m92 88 31-12 14 3-9 7-20 6-12 7-30 3-22-1 31-12Z"/>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m331 20-7 16-1 8-13 15-3 12-15 10-11 19m39-53 15 10 5 14 12 8 3 12" stroke="url(#rift)" stroke-width="5" opacity=".36"/>
+    <path d="m331 20-7 16-1 8-13 15-3 12-15 10-11 19m30-42-11 4-10 15-19 6m36-12 8 2 9-7m-1-22 12 13 5 14 12 8 3 12" stroke="url(#rift)" stroke-width="1.55"/>
+    <path d="m4 103 50-7 22-10 23 1 24-11m64-18 10 3 24-14 12 8m19-9 10-15 13 9m16-8 15-7 6 1 17-14 7 8 5 2 5 13 10 5m16 11 10-4 22 12 12-7 13 10m13 6 9-1 17 13 15-3 26 12" stroke="#D2F1FF" stroke-width=".8" opacity=".7"/>
+    <path d="m55 100 25-5 16 1 28-7 11 2 33-12 10 1 19-12 22-5m-55 33 31-7 17-13 27-9 13-13 12-7m-17 56 23-7 12-13m36 18 28-11 20-19 11-6 12 4 14 11 24 5m-79 21 33-11 11 3 23-10 17 5 25-4 20 5 36 4" stroke="#A5CEDE" stroke-width=".8" opacity=".37"/>
+    <path d="m151 48 18 14 16-5m-73 8 9 2 30-19m186-13 10 4 20-7 17 10m43 16 14-4 20 15" stroke="#AFD8E7" stroke-width=".75" opacity=".25"/>
+  </g>
+  <ellipse cx="276" cy="103" rx="275" ry="10" fill="url(#mist)"/>
+</svg>

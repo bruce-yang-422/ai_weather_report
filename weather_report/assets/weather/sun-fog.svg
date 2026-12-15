@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>晴有霧</title>
+  <path d="M30 79h130m-107 29h91" fill="none" stroke="#ABC5B4" stroke-width="1" stroke-linecap="round" opacity="0.32"/>
+  <g transform="translate(96 50) scale(0.88)">
+  <path d="M0-33v8m0 50v8m-33-33h8m50 0h8M-23-23l5 5m36 36 5 5m0-46-5 5m-36 36-5 5" fill="none" stroke="#FFD38A" stroke-width="3.1" stroke-linecap="round" opacity="1"/>
+  <circle cx="0" cy="0" r="19" fill="#FFD38A"/>
+  <path d="M-9-3a10 10 0 0 1 7-7" fill="none" stroke="#FFF0C6" stroke-width="2.1" stroke-linecap="round" opacity="1"/>
+  </g>
+  <path d="M53 72h89m-100 13h113m-101 13h87m-71 13h77" fill="none" stroke="#D5ECD5" stroke-width="3.5" stroke-linecap="round" opacity="1"/>
+</svg>

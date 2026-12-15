@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>密集毛毛雨</title>
+  <path d="M28 32l-5 10m9 38-5 10m135-57-5 10m12 51-4 9" fill="none" stroke="#92CFE8" stroke-width="1.7" stroke-linecap="round" opacity="0.34"/>
+  <defs><linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#E4F9FA"/><stop offset="1" stop-color="#91C9E0"/></linearGradient></defs>
+  <path d="M52 73a17 17 0 0 1 0-34c6 0 10 2 14 5 4-14 15-22 29-22 13 0 24 8 28 19 4-3 8-5 13-5 11 0 19 8 19 18 0 11-8 19-20 19Z" fill="url(#cloud)"/>
+  <path d="M61 83l-3.0 7 M73 83l-3.0 7 M85 83l-3.0 7 M97 83l-3.0 7 M109 83l-3.0 7 M121 83l-3.0 7 M133 83l-3.0 7 M61 95l-3.0 7 M73 95l-3.0 7 M85 95l-3.0 7 M97 95l-3.0 7 M109 95l-3.0 7 M121 95l-3.0 7 M133 95l-3.0 7 M61 107l-3.0 7 M73 107l-3.0 7 M85 107l-3.0 7 M97 107l-3.0 7 M109 107l-3.0 7 M121 107l-3.0 7 M133 107l-3.0 7" fill="none" stroke="#A1E7F4" stroke-width="2.6" stroke-linecap="round" opacity="1"/>
+</svg>

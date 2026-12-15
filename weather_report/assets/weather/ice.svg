@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>積冰</title>
+  <path d="M37 67h22m72-37h18m-15 91h34" fill="none" stroke="#9FD9E7" stroke-width="1.5" stroke-linecap="round" opacity="0.43"/>
+  <path d="m87 22 30 17 16 41-16 26H69L49 85l12-39Z" fill="#AEEBFF"/>
+  <path d="m87 22 8 40 22-23Z" fill="#EAFDFF"/>
+  <path d="m95 62 38 18-16 26H69Z" fill="#69ACD1"/>
+  <path d="m87 22 8 40-26 44m26-44 38 18m-38-18L61 46" fill="none" stroke="#D9F9FF" stroke-width="2.2" stroke-linecap="round" opacity="1"/>
+  <g transform="translate(146 66) rotate(0) scale(0.8)"><path d="M0-9v18M-8-5l16 10M8-5l-16 10M-3-7l3 3 3-3M-3 7l3-3 3 3" fill="none" stroke="#D5F6FF" stroke-width="1.7" stroke-linecap="round" opacity="1"/></g>
+  <g transform="translate(39 101) rotate(10) scale(0.62)"><path d="M0-9v18M-8-5l16 10M8-5l-16 10M-3-7l3 3 3-3M-3 7l3-3 3 3" fill="none" stroke="#D5F6FF" stroke-width="1.7" stroke-linecap="round" opacity="1"/></g>
+</svg>

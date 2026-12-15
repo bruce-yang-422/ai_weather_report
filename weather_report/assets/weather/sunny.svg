@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>晴天</title>
+  <defs>
+    <radialGradient id="sun" cx="35%" cy="30%" r="72%">
+      <stop stop-color="#FFF1B8"/>
+      <stop offset="1" stop-color="#FFB852"/>
+    </radialGradient>
+  </defs>
+  <g fill="none" stroke="#F2B367" stroke-opacity=".24">
+    <circle cx="99" cy="67" r="58"/>
+    <path d="M32 84a69 69 0 0 1 84-84m29 117a70 70 0 0 0 22-69"/>
+  </g>
+  <g stroke="#FFD17A" stroke-width="4" stroke-linecap="round">
+    <path d="M99 16v10m0 82v10M48 67h10m82 0h10M63 31l7 7m58 58 7 7m0-72-7 7M70 96l-7 7"/>
+  </g>
+  <circle cx="99" cy="67" r="31" fill="url(#sun)"/>
+  <path d="M82 62a19 19 0 0 1 16-14" fill="none" stroke="#FFF7D3" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>
+  <g fill="#FFDD9B" opacity=".75">
+    <circle cx="142" cy="21" r="2.5"/><circle cx="47" cy="114" r="2"/><circle cx="163" cy="85" r="2"/>
+  </g>
+</svg>

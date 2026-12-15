@@ -9,7 +9,7 @@ internal static class SettingsCsv
 {
     private static readonly string[] Header =
         ["category", "name", "recipient_type", "telegram_id", "city", "district", "is_primary", "latitude", "longitude", "run_time", "value"];
-    private static readonly string[] Options = ["cwa_api_key", "telegram_bot_token", "ui_theme"];
+    private static readonly string[] Options = ["cwa_api_key", "telegram_bot_token", "ui_theme", ForecastDays.Key];
 
     internal static void Write(string path, Dictionary<string, JsonElement> values)
     {
@@ -123,6 +123,8 @@ internal static class SettingsCsv
                     string value = key == "ui_theme" ? Token(row[10]) : row[10];
                     if (key == "ui_theme" && value is not ("light" or "dark"))
                         throw Invalid(line, "ui_theme 請填 light 或 dark。");
+                    if (key == ForecastDays.Key && !ForecastDays.TryParse(value, out _))
+                        throw Invalid(line, ForecastDays.RangeMessage);
                     if (!result.TryAdd(key, JsonSerializer.SerializeToElement(value))) throw Invalid(line, "設定名稱重複。");
                     break;
                 default: throw Invalid(line, "不支援的設定類別。");

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>陰天</title>
+  <defs>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#E5EDF8"/>
+      <stop offset="1" stop-color="#99AEC9"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="#879DBA" stroke-linecap="round" stroke-opacity=".34">
+    <path d="M11 41h37m85-17h31M20 112h46m15 10h49m14-15h22" stroke-width="1.5"/>
+    <path d="M31 51h18m94 65h31m-24-81h16"/>
+  </g>
+  <path d="M77 70a13 13 0 0 1-1-26c4 0 7 1 10 3 4-12 14-20 26-20 13 0 23 8 26 20 6-2 14 3 15 10 1 7-4 13-11 13Z" fill="#7286A5"/>
+  <path d="M49 97a16 16 0 0 1-1-32c5 0 8 1 11 3 4-14 16-22 29-22 12 0 24 7 28 19 4-3 9-5 14-5 12 0 21 8 21 19 0 10-8 18-19 18Z" fill="url(#cloud)"/>
+  <path d="M45 98h91" stroke="#7188A8" stroke-opacity=".65" stroke-width="2" stroke-linecap="round"/>
+</svg>

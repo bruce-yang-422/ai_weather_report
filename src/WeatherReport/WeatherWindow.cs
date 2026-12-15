@@ -13,6 +13,7 @@ namespace WeatherReport;
 
 internal sealed class WeatherWindow : Window
 {
+    private const string CloseToTrayKey = "close_to_tray";
     private readonly ContentControl page = new();
     private readonly ContentControl pageCommands = new();
     private Border? commandBar;
@@ -22,13 +23,16 @@ internal sealed class WeatherWindow : Window
     private readonly StackPanel navigation = new() { Spacing = 7 };
     private Func<Control>? currentPage;
     private enum Status { Ready, Success, Busy, Attention, Error }
+    internal bool CloseToTrayEnabled { get; private set; }
 
     internal WeatherWindow()
     {
         Title = "每日天氣報告";
         Width = 940; Height = 680; MinWidth = 760; MinHeight = 520;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        View.SetTheme(Settings.Read().GetValueOrDefault("ui_theme").Str() == "light");
+        var settings = Settings.Read();
+        View.SetTheme(settings.GetValueOrDefault("ui_theme").Str() == "light");
+        CloseToTrayEnabled = settings.GetValueOrDefault(CloseToTrayKey).ValueKind != JsonValueKind.False;
         using var icon = typeof(WeatherWindow).Assembly.GetManifestResourceStream("WeatherReport.AppIcon");
         if (icon is not null)
         {
@@ -55,6 +59,7 @@ internal sealed class WeatherWindow : Window
         AddNavigation("Telegram 收件人", RecipientsPage);
         AddNavigation("排程時間", SchedulePage);
         AddNavigationGroup("系統設定");
+        AddNavigation("一般設定", GeneralSettingsPage);
         AddNavigation("API 憑證", CredentialsPage);
         AddNavigation("匯入／匯出", TransferPage);
         var pane = new Grid { ColumnDefinitions = new ColumnDefinitions("196,*") };
@@ -191,6 +196,7 @@ internal sealed class WeatherWindow : Window
         string city = location.Get("city").Str();
         var towns = location.Get("townships").Items().Select(item => item.Str()).ToArray();
         bool hasLocation = city.Length > 0 && towns.Length > 0;
+        int forecastDays = ForecastDays.Read(settings);
         int recipients = Recipients.Read(settings).Count();
         var state = View.Text("查詢排程中…", 20, View.Ink, FontWeight.SemiBold);
         var schedule = View.Text($"每日 {Times(stored)}", 14, View.Muted);
@@ -205,7 +211,7 @@ internal sealed class WeatherWindow : Window
             }, primary: true);
         reportButton.IsEnabled = hasLocation;
         var runCard = View.Card(View.Stack(12, View.Text("立即執行", 20, View.Ink, FontWeight.SemiBold),
-            View.Text(hasLocation ? $"預報地區：{city} {towns.Length} 區（每區一張圖）　｜　Telegram 收件人：{recipients} 位"
+            View.Text(hasLocation ? $"預報地區：{city} {towns.Length} 區（每區一張圖）　｜　{forecastDays} 天預報　｜　Telegram 收件人：{recipients} 位"
                 : "尚未設定預報地區。請先選擇要產生圖表的行政區。", 14, View.Muted),
             View.Actions(reportButton, View.Button("開啟報告資料夾", OpenOutput))));
         var shortcuts = View.Card(View.Stack(9, View.Text("設定捷徑", 18, View.Ink, FontWeight.SemiBold), View.Actions(
@@ -344,6 +350,39 @@ internal sealed class WeatherWindow : Window
             empty.IsVisible = rows.Children.Count == 0;
             empty.Text = onlySelected && chosen.Count == 0 ? "尚未選取行政區。" : "找不到符合的行政區。";
         }
+    }
+
+    private Control GeneralSettingsPage()
+    {
+        var closeToTray = new ToggleSwitch { IsChecked = CloseToTrayEnabled };
+        AutomationProperties.SetName(closeToTray, "關閉視窗時縮到通知區");
+        var forecastDays = new ComboBox
+        {
+            ItemsSource = Enumerable.Range(ForecastDays.Minimum, ForecastDays.Maximum - ForecastDays.Minimum + 1)
+                .Select(days => $"{days} 天").ToArray(),
+            SelectedIndex = ForecastDays.Read(Settings.Read()) - ForecastDays.Minimum,
+            MinWidth = 112
+        };
+        AutomationProperties.SetName(forecastDays, "預報天數");
+        var save = ButtonAsync("儲存設定", () =>
+        {
+            bool enabled = closeToTray.IsChecked == true;
+            if (forecastDays.SelectedIndex < 0) throw new InvalidOperationException(ForecastDays.RangeMessage);
+            Settings.Write(new Dictionary<string, JsonElement>
+            {
+                [CloseToTrayKey] = JsonSerializer.SerializeToElement(enabled),
+                [ForecastDays.Key] = JsonSerializer.SerializeToElement(forecastDays.SelectedIndex + ForecastDays.Minimum)
+            });
+            CloseToTrayEnabled = enabled;
+            return Task.FromResult("已儲存一般設定。");
+        }, primary: true);
+        return Manage("系統設定", "一般設定", "設定報告範圍與視窗行為。", save,
+            View.Card(View.Stack(10, View.Columns("*,Auto",
+                View.Text("預報天數", 16, View.Ink, FontWeight.SemiBold), forecastDays),
+                View.Text("包含今天。資料來源提供的天數較少時，報告會標示實際取得的天數。", 14, View.Muted))),
+            View.Card(View.Stack(10, View.Columns("*,Auto",
+                View.Text("關閉視窗時縮到通知區", 16, View.Ink, FontWeight.SemiBold), closeToTray),
+                View.Text("可從 Windows 通知區重新開啟視窗，或使用圖示選單離開程式。", 14, View.Muted))));
     }
 
     private Control CredentialsPage()

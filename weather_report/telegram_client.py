@@ -1,8 +1,9 @@
-"""提供各流程共用的 Telegram Bot API 發送函式。
+"""封裝 Telegram Bot API 的文字、圖片與文件發送。
 
-呼叫端提供 Bot Token、chat ID 與內容。send_message 可傳純文字或指定
-parse_mode，send_file 可傳圖片或文件。API 失敗時會拋出 RequestException，
-錯誤訊息不含 Bot Token。
+`send_telegram.py` 已選好收件人與報告後，把 Bot Token、chat ID 與內容傳入本模組。
+`send_message` 呼叫 `sendMessage` 並支援文字格式設定。`send_file` 依類型呼叫
+`sendPhoto` 或 `sendDocument`，並可附上說明文字。
+API 失敗時拋出 `RequestException`，訊息只包含失敗的 API 方法，避免洩漏 Bot Token。
 """
 
 from pathlib import Path

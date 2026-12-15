@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>小雪</title>
+  <path d="M18 59h28m109-18h17m-32 73h25" fill="none" stroke="#A8E6F9" stroke-width="1.4" stroke-linecap="round" opacity="0.44"/>
+  <defs><linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#E7FAFF"/><stop offset="1" stop-color="#9BCBEA"/></linearGradient></defs>
+  <path d="M58 73a16 16 0 1 1 0-32c4 0 8 1 11 4 4-14 16-24 31-24 16 0 29 10 32 24 9-2 17 4 17 13 0 8-7 15-16 15Z" fill="url(#cloud)"/>
+  <g transform="translate(81 94) rotate(10) scale(0.82)"><path d="M0-9v18M-8-5l16 10M8-5l-16 10M-3-7l3 3 3-3M-3 7l3-3 3 3" fill="none" stroke="#D5F6FF" stroke-width="1.7" stroke-linecap="round" opacity="1"/></g>
+  <g transform="translate(118 103) rotate(0) scale(0.95)"><path d="M0-9v18M-8-5l16 10M8-5l-16 10M-3-7l3 3 3-3M-3 7l3-3 3 3" fill="none" stroke="#D5F6FF" stroke-width="1.7" stroke-linecap="round" opacity="1"/></g>
+</svg>

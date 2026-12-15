@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>晴時多雲</title>
+  <defs>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#F9FCFF"/>
+      <stop offset="1" stop-color="#ACDCEF"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="#9BC6E2" stroke-linecap="round" stroke-opacity=".28">
+    <path d="M14 103h25m104-38h26m-37 48h22m-119 7h46" stroke-width="1.5"/>
+    <circle cx="77" cy="50" r="46" stroke-dasharray="2 7"/>
+  </g>
+  <g stroke="#FFD27F" stroke-width="3.5" stroke-linecap="round">
+    <path d="M77 12v8m0 61v8M39 50h8m60 0h9M50 23l6 6m43 43 5 5m0-54-5 6M56 72l-6 5"/>
+  </g>
+  <circle cx="77" cy="50" r="23" fill="#FFD27F"/>
+  <path d="M74 103a15 15 0 0 1-1-30c4 0 8 1 11 4 3-16 15-27 31-27 15 0 26 9 30 22 9-1 17 6 17 15 0 9-7 16-16 16Z" fill="url(#cloud)"/>
+  <path d="M99 69c4-5 11-8 18-8" fill="none" stroke="#FFFFFF" stroke-opacity=".78" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

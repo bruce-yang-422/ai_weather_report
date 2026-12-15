@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>雷雨伴小冰雹</title>
+  <path d="m18 83 16-26h-8l16-28m105 85 18-28h-8l11-15" fill="none" stroke="#BEA1F0" stroke-width="1.5" stroke-linecap="round" opacity="0.52"/>
+  <defs><linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#E4DCFF"/><stop offset="1" stop-color="#9A83C7"/></linearGradient></defs>
+  <path d="M58 73a16 16 0 1 1 0-32c4 0 8 1 11 4 4-14 16-24 31-24 16 0 29 10 32 24 9-2 17 4 17 13 0 8-7 15-16 15Z" fill="url(#cloud)"/>
+  <path d="M98 58 76 90h17l-7 32 34-43h-17l10-21Z" fill="#FFD384"/>
+  <path d="m0-5 5 2v6l-5 2-5-2v-6Z" transform="translate(50 87) scale(0.8)" fill="#CEF4FF"/>
+  <path d="m0-5 5 2v6l-5 2-5-2v-6Z" transform="translate(65 105) scale(0.9)" fill="#CEF4FF"/>
+  <path d="m0-5 5 2v6l-5 2-5-2v-6Z" transform="translate(119 108) scale(0.85)" fill="#CEF4FF"/>
+  <path d="m0-5 5 2v6l-5 2-5-2v-6Z" transform="translate(145 110) scale(0.95)" fill="#CEF4FF"/>
+</svg>

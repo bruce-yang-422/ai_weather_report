@@ -10,8 +10,12 @@
           <SolidColorBrush x:Key="UiButton" Color="#26364D" />
           <SolidColorBrush x:Key="UiOutline" Color="#40536A" />
           <SolidColorBrush x:Key="UiAccent" Color="#84DFC4" />
+          <SolidColorBrush x:Key="UiAccentHover" Color="#9AEDD5" />
           <SolidColorBrush x:Key="UiOnAccent" Color="#122820" />
           <SolidColorBrush x:Key="UiHover" Color="#263B50" />
+          <SolidColorBrush x:Key="UiButtonDisabled" Color="#1C2B3D" />
+          <SolidColorBrush x:Key="UiOutlineDisabled" Color="#34465B" />
+          <SolidColorBrush x:Key="UiForegroundDisabled" Color="#8EA4B8" />
           <SolidColorBrush x:Key="UiField" Color="#121E30" />
           <SolidColorBrush x:Key="UiNavSelected" Color="#98EBD3" />
           <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#17283B" />
@@ -24,8 +28,12 @@
           <SolidColorBrush x:Key="UiButton" Color="#FFFFFF" />
           <SolidColorBrush x:Key="UiOutline" Color="#B8C9D6" />
           <SolidColorBrush x:Key="UiAccent" Color="#08735D" />
+          <SolidColorBrush x:Key="UiAccentHover" Color="#08634F" />
           <SolidColorBrush x:Key="UiOnAccent" Color="#FFFFFF" />
           <SolidColorBrush x:Key="UiHover" Color="#D7E8EE" />
+          <SolidColorBrush x:Key="UiButtonDisabled" Color="#EDF2F5" />
+          <SolidColorBrush x:Key="UiOutlineDisabled" Color="#C8D5DF" />
+          <SolidColorBrush x:Key="UiForegroundDisabled" Color="#536B7D" />
           <SolidColorBrush x:Key="UiField" Color="#F8FBFC" />
           <SolidColorBrush x:Key="UiNavSelected" Color="#075B4A" />
           <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" />
@@ -34,75 +42,90 @@
           <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#546C80" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
+      <ControlTheme x:Key="{x:Type Button}" TargetType="Button">
+        <Setter Property="Padding" Value="15,9" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource UiForeground}" />
+        <Setter Property="Background" Value="{DynamicResource UiButton}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource UiOutline}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Background="{TemplateBinding Background}"
+                              Foreground="{TemplateBinding Foreground}"
+                              BorderBrush="{TemplateBinding BorderBrush}"
+                              BorderThickness="{TemplateBinding BorderThickness}"
+                              CornerRadius="{TemplateBinding CornerRadius}"
+                              Padding="{TemplateBinding Padding}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^.primary">
+          <Setter Property="Background" Value="{DynamicResource UiAccent}" />
+          <Setter Property="Foreground" Value="{DynamicResource UiOnAccent}" />
+          <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="^.nav, ^.chrome">
+          <Setter Property="Background" Value="Transparent" />
+          <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="^.nav">
+          <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <Style Selector="^.nav.selected">
+          <Setter Property="Background" Value="{DynamicResource UiHover}" />
+          <Setter Property="Foreground" Value="{DynamicResource UiNavSelected}" />
+        </Style>
+        <Style Selector="^.chrome">
+          <Setter Property="MinHeight" Value="30" />
+          <Setter Property="Padding" Value="12,2" />
+          <Setter Property="FontSize" Value="17" />
+        </Style>
+
+        <Style Selector="^:pointerover:not(:disabled)">
+          <Setter Property="BorderBrush" Value="{DynamicResource UiAccent}" />
+        </Style>
+        <Style Selector="^.primary:pointerover:not(:disabled)">
+          <Setter Property="Background" Value="{DynamicResource UiAccentHover}" />
+          <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="^.nav:pointerover:not(:disabled), ^.chrome:pointerover:not(:disabled)">
+          <Setter Property="Background" Value="{DynamicResource UiHover}" />
+          <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="^:focus-visible:not(:disabled)">
+          <Setter Property="BorderBrush" Value="{DynamicResource UiForeground}" />
+        </Style>
+        <Style Selector="^.primary:focus-visible:not(:disabled)">
+          <Setter Property="BorderBrush" Value="{DynamicResource UiOnAccent}" />
+        </Style>
+        <Style Selector="^:pressed:not(:disabled)">
+          <Setter Property="Opacity" Value="0.8" />
+        </Style>
+        <Style Selector="^:disabled">
+          <Setter Property="Background" Value="{DynamicResource UiButtonDisabled}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource UiOutlineDisabled}" />
+          <Setter Property="Foreground" Value="{DynamicResource UiForegroundDisabled}" />
+        </Style>
+        <Style Selector="^.nav:disabled, ^.chrome:disabled">
+          <Setter Property="Background" Value="Transparent" />
+          <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="^.nav.selected:disabled">
+          <Setter Property="Background" Value="{DynamicResource UiHover}" />
+        </Style>
+      </ControlTheme>
     </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>
     <FluentTheme />
-    <Style Selector="Button">
-      <Setter Property="Padding" Value="15,9" />
-      <Setter Property="MinHeight" Value="40" />
-      <Setter Property="FontWeight" Value="Medium" />
-      <Setter Property="Foreground" Value="{DynamicResource UiForeground}" />
-      <Setter Property="Background" Value="{DynamicResource UiButton}" />
-      <Setter Property="CornerRadius" Value="9" />
-      <Setter Property="Template">
-        <ControlTemplate>
-          <Border Name="Surface" Background="{TemplateBinding Background}"
-                  CornerRadius="{TemplateBinding CornerRadius}" BorderBrush="{DynamicResource UiOutline}" BorderThickness="1"
-                  Padding="{TemplateBinding Padding}">
-            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
-                              ContentTemplate="{TemplateBinding ContentTemplate}"
-                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-          </Border>
-        </ControlTemplate>
-      </Setter>
-    </Style>
-    <Style Selector="Button:pointerover /template/ Border#Surface">
-      <Setter Property="BorderBrush" Value="{DynamicResource UiAccent}" />
-    </Style>
-    <Style Selector="Button:focus-visible /template/ Border#Surface">
-      <Setter Property="BorderBrush" Value="{DynamicResource UiAccent}" />
-      <Setter Property="BorderThickness" Value="2" />
-    </Style>
-    <Style Selector="Button:pressed /template/ Border#Surface">
-      <Setter Property="Opacity" Value="0.72" />
-    </Style>
-    <Style Selector="Button:disabled">
-      <Setter Property="Opacity" Value="0.48" />
-    </Style>
-    <Style Selector="Button.primary">
-      <Setter Property="Background" Value="{DynamicResource UiAccent}" />
-      <Setter Property="Foreground" Value="{DynamicResource UiOnAccent}" />
-    </Style>
-    <Style Selector="Button.primary /template/ Border#Surface">
-      <Setter Property="BorderBrush" Value="{DynamicResource UiAccent}" />
-    </Style>
-    <Style Selector="Button.nav">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
-    </Style>
-    <Style Selector="Button.nav /template/ Border#Surface">
-      <Setter Property="BorderThickness" Value="0" />
-    </Style>
-    <Style Selector="Button.nav:pointerover, Button.nav.selected, Button.nav:focus-visible">
-      <Setter Property="Background" Value="{DynamicResource UiHover}" />
-    </Style>
-    <Style Selector="Button.nav.selected">
-      <Setter Property="Foreground" Value="{DynamicResource UiNavSelected}" />
-    </Style>
-    <Style Selector="Button.chrome">
-      <Setter Property="MinHeight" Value="30" />
-      <Setter Property="Padding" Value="12,2" />
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="FontSize" Value="17" />
-    </Style>
-    <Style Selector="Button.chrome /template/ Border#Surface">
-      <Setter Property="BorderThickness" Value="0" />
-    </Style>
-    <Style Selector="Button.chrome:pointerover, Button.chrome:focus-visible">
-      <Setter Property="Background" Value="{DynamicResource UiHover}" />
-    </Style>
     <Style Selector="TextBox, ComboBox">
       <Setter Property="Background" Value="{DynamicResource UiField}" />
       <Setter Property="Foreground" Value="{DynamicResource UiForeground}" />

@@ -1,10 +1,11 @@
-"""產生機車通勤用的每日天氣圖表與文字分析。
+"""取得每日預報並輸出機車通勤用的天氣報告。
 
-依 config/config.json 取得預報地區，從 cwa_api.env 讀取中央氣象署憑證。
-整合 CWA 三天逐三小時與一週逐十二小時預報，以及 Open-Meteo 資料。
-圖表 weather_report.png、文字 weather_analysis.txt、各地區分析與日誌
-存於 output/，供後續發送流程使用。
-執行方式：python -m weather_report.generate_report
+這是 `python -m weather_report` 的第一步，也可用
+`python -m weather_report.generate_report` 單獨產報。
+讀取 `config/config.json` 的地區與字型，以及 `cwa_api.env` 的中央氣象署憑證。
+將 CWA 三天逐三小時、一週逐十二小時預報與 Open-Meteo 每日預報整合，並處理 CWA 快取。
+輸出原始 CSV 和日誌，並將每日預報交給 `report_image.py` 與 `report_text.py`，
+由它們將 PNG 圖表與文字日報寫入 `output/`。後續由 `send_telegram.py` 依收件設定讀取報告檔案。
 """
 
 from __future__ import annotations
@@ -24,23 +25,20 @@ import urllib3
 import json
 from urllib3.exceptions import InsecureRequestWarning
 
-try:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from matplotlib.font_manager import FontProperties
-    _matplotlib_import_error: ImportError | None = None
-except ImportError as exc:
-    plt = None
-    FontProperties = None
-    _matplotlib_import_error = exc
+if __package__:
+    from .forecast_data import FORECAST_DAYS, DailyForecast
+    from .report_text import StructuredTextReportGenerator
+    from .weather_conditions import open_meteo_description, parse_weather_code
+else:
+    from forecast_data import FORECAST_DAYS, DailyForecast
+    from report_text import StructuredTextReportGenerator
+    from weather_conditions import open_meteo_description, parse_weather_code
 
 # ==========================================
 # 路徑與日誌
 # ==========================================
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-FORECAST_DAYS = 10
 OUTPUT_DIR = PROJECT_ROOT / "output"
 CACHE_DIR = OUTPUT_DIR / "cache"
 CONFIG_PATH = PROJECT_ROOT / "config" / "config.json"
@@ -216,21 +214,6 @@ class Config:
         except Exception as e:
             logger.error(f"讀取配置檔失敗：{e}，使用預設值")
             return cls()
-
-
-def setup_font(cfg: Config) -> None:
-    if plt is None or FontProperties is None:
-        logger.warning(f"matplotlib 不可用，跳過字型設置：{_matplotlib_import_error}")
-        return
-
-    try:
-        fp = FontProperties(fname=cfg.font_path)
-        plt.rcParams["font.family"] = fp.get_name()
-        logger.info(f"成功載入字型：{fp.get_name()}")
-    except Exception as e:
-        logger.warning(f"無法載入指定字型，改用備用字型：{e}")
-        plt.rcParams["font.sans-serif"] = cfg.fallback_fonts
-    plt.rcParams["axes.unicode_minus"] = False
 
 
 # ==========================================
@@ -476,33 +459,8 @@ def _parse_dt(s: str) -> datetime:
     return dt
 
 
-def _to_mmdd_weekday(dt: date) -> str:
-    weekday_map = ["一", "二", "三", "四", "五", "六", "日"]
-    return f"{dt.strftime('%m-%d')}({weekday_map[dt.weekday()]})"
-
-
-def _open_meteo_code_to_text(code: Optional[int]) -> str:
-    if code is None:
-        return "多雲"
-    if code == 0:
-        return "晴"
-    if code in {1, 2, 3}:
-        return "多雲"
-    if code in {45, 48}:
-        return "霧"
-    if code in {51, 53, 55, 56, 57}:
-        return "毛毛雨"
-    if code in {61, 63, 65, 66, 67, 80, 81, 82}:
-        return "雨"
-    if code in {71, 73, 75, 77, 85, 86}:
-        return "雪"
-    if code in {95, 96, 99}:
-        return "雷雨"
-    return "多雲"
-
-
 def _describe_open_meteo_day(code: Optional[int], pop: Optional[int], wind_kmh: Optional[float]) -> str:
-    parts = [_open_meteo_code_to_text(code)]
+    parts = [open_meteo_description(code)]
     if pop is not None:
         parts.append(f"降雨機率 {pop}%")
     if wind_kmh is not None:
@@ -849,27 +807,6 @@ def export_open_meteo_csv(
 # 週報（F-D0047-071）彙整為「每日」
 # ==========================================
 
-@dataclass
-class DailyForecast:
-    d: date
-    condition: str
-    tmax: Optional[float]
-    tmin: Optional[float]
-    feel_day: Optional[float]   # 以最高體感代表日間感受
-    feel_night: Optional[float] # 以最低體感代表夜間感受
-    pop: Optional[int]          # 降雨機率（取當日最大）
-    humidity: Optional[float]   # 相對濕度（若有，取平均）
-    wind_kmh: Optional[float]   # 最大風速（km/h）
-    solar_radiation_mj: Optional[float] # 短波輻射日總量（MJ/m2）
-    uv_index: Optional[float]   # 紫外線指數
-    dew_point: Optional[float]  # 露點（°C）
-    cloud_cover: Optional[float] # 平均雲量（%）
-    surface_temp: Optional[float] # 地表/土壤 0 cm 溫度（°C）
-    shade_factor: Optional[float] # 0=遮蔭，1=直曬
-    mrt: Optional[float]        # 估算平均輻射溫度（°C）
-    desc: Optional[str]
-
-
 def build_weekly_daily_forecast(
     data_071: Dict[str, Any],
     city: str,
@@ -955,9 +892,11 @@ def build_weekly_daily_forecast(
 
             # 天氣：選當日第一筆 Weather
             condition = None
+            weather_code = None
             if b["wx"]:
                 ev = (b["wx"][0].get("ElementValue") or [{}])[0]
                 condition = ev.get("Weather") or ev.get("value") or ev.get("Wx") or None
+                weather_code = parse_weather_code(ev.get("WeatherCode", ev.get("WxCode")))
             condition = condition or "—"
 
             # 最高/最低溫：取當日所有值的 max/min
@@ -1059,6 +998,7 @@ def build_weekly_daily_forecast(
                     shade_factor=cwa_shade_factor,
                     mrt=cwa_mrt,
                     desc=desc,
+                    cwa_weather_code=weather_code,
                 )
             )
 
@@ -1169,7 +1109,7 @@ def build_open_meteo_weekly_daily_forecast(data: Dict[str, Any]) -> List[DailyFo
     out: List[DailyForecast] = []
     for i, day_str in enumerate(times[:FORECAST_DAYS]):
         d0 = datetime.fromisoformat(day_str).date()
-        code = weather_codes[i] if i < len(weather_codes) else None
+        code = parse_weather_code(weather_codes[i]) if i < len(weather_codes) else None
         pop = pop_max[i] if i < len(pop_max) else None
         wind = wind_max[i] if i < len(wind_max) else None
         solar = solar_radiation[i] if i < len(solar_radiation) else None
@@ -1186,7 +1126,7 @@ def build_open_meteo_weekly_daily_forecast(data: Dict[str, Any]) -> List[DailyFo
         out.append(
             DailyForecast(
                 d=d0,
-                condition=_open_meteo_code_to_text(int(code)) if code is not None else "多雲",
+                condition=open_meteo_description(code),
                 tmax=om_tmax,
                 tmin=float(tmin[i]) if i < len(tmin) and tmin[i] is not None else None,
                 feel_day=float(feel_max[i]) if i < len(feel_max) and feel_max[i] is not None else None,
@@ -1202,10 +1142,11 @@ def build_open_meteo_weekly_daily_forecast(data: Dict[str, Any]) -> List[DailyFo
                 shade_factor=om_shade_factor,
                 mrt=om_mrt,
                 desc=_describe_open_meteo_day(
-                    int(code) if code is not None else None,
-                    int(round(float(pop))) if pop is not None else None,
+                    code,
+                    om_pop,
                     float(wind) if wind is not None else None,
                 ),
+                open_meteo_weather_code=code,
             )
         )
     return out
@@ -1261,12 +1202,13 @@ def build_open_meteo_snapshot(data: Dict[str, Any]) -> ShortTermSnapshot:
         except Exception:
             continue
 
-        code = weather_codes[i] if i < len(weather_codes) else None
+        code = parse_weather_code(weather_codes[i]) if i < len(weather_codes) else None
         wind = wind_speeds[i] if i < len(wind_speeds) else None
 
         diff = abs((dt0 - now).total_seconds())
         if best_dt_diff is None or diff < best_dt_diff:
-            best_desc = _open_meteo_code_to_text(int(code)) if code is not None else "多雲"
+            description = open_meteo_description(code)
+            best_desc = None if description == "—" else description
             best_dt_diff = diff
 
         if now <= dt0 <= horizon and wind is not None:
@@ -1527,7 +1469,8 @@ def merge_daily_forecast(cwa: DailyForecast, om: DailyForecast) -> DailyForecast
     - 天氣描述 / 文字：優先保留 CWA（有中文本地描述）
     - 濕度：僅 CWA 提供，直接沿用
     """
-    condition = cwa.condition if cwa.condition not in (None, "—") else om.condition
+    use_cwa_weather = bool(cwa.condition and cwa.condition.strip() not in ("", "-", "—"))
+    condition = cwa.condition if use_cwa_weather else om.condition
     cwa_weight = _cwa_weight_for_day(cwa.d)
     pop = _weighted_pop(cwa.pop, om.pop, cwa_weight)
     tmax = _weighted_optional(cwa.tmax, om.tmax, cwa_weight)
@@ -1592,6 +1535,8 @@ def merge_daily_forecast(cwa: DailyForecast, om: DailyForecast) -> DailyForecast
         shade_factor=shade_factor,
         mrt=mrt,
         desc=cwa.desc,
+        cwa_weather_code=cwa.cwa_weather_code if use_cwa_weather else None,
+        open_meteo_weather_code=om.open_meteo_weather_code,
     )
 
 
@@ -1628,274 +1573,6 @@ def merge_snapshots(cwa_snap: ShortTermSnapshot, om_snap: ShortTermSnapshot) -> 
 
 
 # ==========================================
-# 報表輸出：圖表
-# ==========================================
-
-def choose_temperature_axis_range(*series: List[Optional[float]]) -> Tuple[int, int, int]:
-    values = [float(v) for values in series for v in values if v is not None]
-    month = datetime.now().month
-    is_summer_scale = month in {5, 6, 7, 8, 9, 10} or any(v >= 35 for v in values)
-
-    if is_summer_scale:
-        return 15, 50, 5
-    return 0, 35, 5
-
-
-def generate_image_report(
-    output_path: Path,
-    days: List[str],
-    tmax: List[Optional[float]],
-    tmin: List[Optional[float]],
-    day_feels: List[Optional[float]],
-    night_feels: List[Optional[float]],
-    conditions: List[str],
-    rain_probs: List[Optional[int]],
-    humidities: List[Optional[float]],
-    title: str = "天氣預報",
-) -> None:
-    if plt is None:
-        logger.warning(f"matplotlib 不可用，跳過圖表報表生成：{_matplotlib_import_error}")
-        return
-
-    n = len(days)
-    # 850px 寬：figsize=(8.5, 10.5) × dpi=100 → 850×1050px
-    fig = plt.figure(figsize=(8.5, 10.5), facecolor="#F5F7FA")
-    gs = fig.add_gridspec(
-        nrows=2, ncols=1,
-        height_ratios=[0.7, 1.5],
-        hspace=0.12,
-        left=0.08, right=0.94,
-        top=0.93, bottom=0.06,
-    )
-
-    # ── 主標題 ────────────────────────────────────────────────
-    fig.suptitle(title, fontsize=14, weight="bold", color="#1A1A2E", y=0.97)
-
-    # ── 上半：資料表格（bbox 撐滿面板）────────────────────────
-    ax_table = fig.add_subplot(gs[0])
-    ax_table.set_facecolor("#F5F7FA")
-    ax_table.axis("off")
-
-    columns = ("日期", "天氣", "最高\n°C", "最低\n°C", "體感°C\n日/夜", "雨%", "濕%")
-    cell_text = []
-    for i in range(n):
-        d_feel = f"{day_feels[i]:.0f}" if day_feels[i] is not None else "-"
-        n_feel = f"{night_feels[i]:.0f}" if night_feels[i] is not None else "-"
-        tmax_str = f"{tmax[i]:.0f}" if tmax[i] is not None else "-"
-        tmin_str = f"{tmin[i]:.0f}" if tmin[i] is not None else "-"
-        pop_str = f"{rain_probs[i]:.0f}" if rain_probs[i] is not None else "-"
-        rh_str = f"{humidities[i]:.0f}" if humidities[i] is not None else "-"
-        cell_text.append([days[i], conditions[i], tmax_str, tmin_str,
-                          f"{d_feel}/{n_feel}", pop_str, rh_str])
-
-    from matplotlib.transforms import Bbox as MplBbox
-    table = ax_table.table(
-        cellText=cell_text,
-        colLabels=columns,
-        cellLoc="center",
-        bbox=MplBbox.from_bounds(0.0, 0.0, 1.0, 1.0),  # 填滿整個面板
-    )
-    table.auto_set_font_size(False)
-    table.set_fontsize(10)
-
-    # header 給 1.8 倍高，剩餘平分給各日資料列
-    _n_data = len(cell_text)
-    _header_h = 1.0 / (_n_data + 1) * 1.8
-    _data_h = (1.0 - _header_h) / _n_data
-
-    COL_WIDTHS = [0.16, 0.18, 0.10, 0.10, 0.17, 0.09, 0.09]
-    for (row, col), cell in table.get_celld().items():
-        cell.set_edgecolor("#CCCCCC")
-        cell.set_linewidth(0.5)
-        cell.set_height(_header_h if row == 0 else _data_h)
-        if col < len(COL_WIDTHS):
-            cell.set_width(COL_WIDTHS[col])
-        if row == 0:
-            cell.set_facecolor("#2C5F8A")
-            cell.set_text_props(weight="bold", color="white", fontsize=10)
-        elif row == 1:
-            cell.set_facecolor("#FFF8DC")
-        elif row % 2 == 0:
-            cell.set_facecolor("#EEF2F7")
-        else:
-            cell.set_facecolor("#FFFFFF")
-        if col == 5 and row > 0:
-            try:
-                val = int(cell_text[row - 1][5]) if cell_text[row - 1][5] != "-" else 0
-            except Exception:
-                val = 0
-            if val >= 70:
-                cell.set_text_props(weight="bold", color="#C0392B")
-            elif val >= 40:
-                cell.set_text_props(weight="bold", color="#E67E22")
-        if col == 2 and row > 0:
-            cell.set_text_props(color="#C0392B")
-        if col == 3 and row > 0:
-            cell.set_text_props(color="#2471A3")
-
-    # ── 下半：雙 Y 軸圖（溫度折線 + 降雨機率長條）────────────
-    ax_temp = fig.add_subplot(gs[1])
-    ax_temp.set_facecolor("#FFFFFF")
-
-    x = np.arange(n)
-
-    def _plot_line(ax, y, label, color, marker, linestyle, lw=2.0, alpha=0.85):
-        yv = np.array([np.nan if v is None else float(v) for v in y], dtype=float)
-        ax.plot(x, yv, marker=marker, label=label, color=color,
-                linestyle=linestyle, linewidth=lw, alpha=alpha, zorder=3,
-                markersize=5)
-
-    _plot_line(ax_temp, tmax, "最高溫", "#E74C3C", "o", "-")
-    _plot_line(ax_temp, tmin, "最低溫", "#2980B9", "o", "-")
-    _plot_line(ax_temp, day_feels, "白天體感", "#F39C12", "^", "--", lw=1.6)
-    _plot_line(ax_temp, night_feels, "夜間體感", "#1ABC9C", "v", ":", lw=1.6)
-
-    temp_axis_min, temp_axis_max, temp_axis_step = choose_temperature_axis_range(
-        tmax,
-        tmin,
-        day_feels,
-        night_feels,
-    )
-    ax_temp.set_ylim(temp_axis_min, temp_axis_max)
-    ax_temp.set_yticks(np.arange(temp_axis_min, temp_axis_max + 1, temp_axis_step))
-    ax_temp.set_ylabel("溫度 (°C)", fontsize=11, color="#333333")
-    ax_temp.tick_params(axis="y", labelcolor="#333333", labelsize=10)
-    ax_temp.set_xticks(x)
-    ax_temp.set_xticklabels(days, fontsize=9)
-    ax_temp.grid(True, linestyle="--", alpha=0.25, zorder=0)
-    ax_temp.spines["top"].set_visible(False)
-
-
-    ax_rain = ax_temp.twinx()
-    pop_vals = [float(v) if v is not None else 0.0 for v in rain_probs]
-    bar_colors = ["#2980B9" if p < 40 else "#E67E22" if p < 70 else "#C0392B" for p in pop_vals]
-    ax_rain.bar(x, pop_vals, width=0.4, color=bar_colors, alpha=0.25, zorder=2)
-    ax_rain.set_ylim(0, 130)
-    ax_rain.set_ylabel("降雨機率 (%)", fontsize=11, color="#2980B9")
-    ax_rain.tick_params(axis="y", labelcolor="#2980B9", labelsize=10)
-    ax_rain.spines["top"].set_visible(False)
-
-    for i, p in enumerate(pop_vals):
-        if p > 0:
-            ax_rain.text(i, p + 2, f"{int(p)}%", ha="center", va="bottom",
-                         fontsize=9, color="#2C5F8A", alpha=0.85)
-
-    lines_temp, labels_temp = ax_temp.get_legend_handles_labels()
-    from matplotlib.patches import Patch
-    rain_patch = Patch(facecolor="#2980B9", alpha=0.4, label="降雨機率")
-    ax_temp.legend(
-        lines_temp + [rain_patch],
-        labels_temp + ["降雨機率"],
-        loc="upper right", fontsize=9, framealpha=0.9, ncol=3,
-    )
-
-    ax_temp.set_title("氣溫走勢與降雨機率", fontsize=12, weight="bold", color="#1A1A2E", pad=6)
-
-    plt.savefig(output_path, dpi=100, facecolor="#F5F7FA", bbox_inches="tight")
-    plt.close()
-    logger.info(f"圖表已生成：{output_path}")
-
-
-# ==========================================
-# 報表輸出：純文字
-# ==========================================
-
-class StructuredTextReportGenerator:
-    ICON_MAP = {
-        "晴": "☀️",
-        "多雲": "☁️",
-        "陰": "☁️",
-        "雨": "🌧️",
-        "雷": "⛈️",
-        "霧": "🌫️",
-    }
-
-    @classmethod
-    def get_icon(cls, condition: str) -> str:
-        for k, icon in cls.ICON_MAP.items():
-            if k in condition:
-                return icon
-        return "☁️"
-
-    @classmethod
-    def generate(
-        cls,
-        output_path: Path,
-        township: str,
-        today_desc: Optional[str],
-        wind_warning: Optional[str],
-        daily: List[DailyForecast],
-    ) -> None:
-        now = datetime.now()
-        weekday_map = ["一", "二", "三", "四", "五", "六", "日"]
-        today_title = f"{now.strftime('%m-%d')}({weekday_map[now.weekday()]}) 氣象日報 - {township}"
-
-        lines: List[str] = []
-        lines.append(today_title)
-        lines.append("")
-        lines.append("🌤️ 今日概況")
-
-        if daily:
-            d0 = daily[0]
-            tmin = f"{d0.tmin:.0f}" if d0.tmin is not None else "N/A"
-            tmax = f"{d0.tmax:.0f}" if d0.tmax is not None else "N/A"
-            lines.append(f"氣溫：{tmin}~{tmax}°C")
-
-            fd = f"{d0.feel_day:.0f}" if d0.feel_day is not None else "N/A"
-            fn = f"{d0.feel_night:.0f}" if d0.feel_night is not None else "N/A"
-            lines.append(f"體感：日 {fd}°C / 夜 {fn}°C")
-
-            pop = f"{d0.pop:d}%" if d0.pop is not None else "N/A"
-            lines.append(f"降雨機率：{pop}")
-        else:
-            lines.append("氣溫：N/A")
-            lines.append("體感：N/A")
-            lines.append("降雨機率：N/A")
-
-        if today_desc:
-            lines.append(today_desc)
-        else:
-            lines.append("無特殊提醒")
-
-        if wind_warning:
-            lines.append("")
-            lines.append("🛵 風力提醒")
-            lines.append(wind_warning)
-
-        lines.append("")
-        lines.append(f"📅 {len(daily)} 天天氣預報")
-
-        # 從第二天開始列（避免與今日重複）
-        for di in daily[1:FORECAST_DAYS]:
-            day_name = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"][di.d.weekday()]
-            icon = cls.get_icon(di.condition)
-
-            tmin = f"{di.tmin:.0f}" if di.tmin is not None else "-"
-            tmax = f"{di.tmax:.0f}" if di.tmax is not None else "-"
-            fd = f"{di.feel_day:.0f}" if di.feel_day is not None else "-"
-            fn = f"{di.feel_night:.0f}" if di.feel_night is not None else "-"
-            pop = f"{di.pop:d}%" if di.pop is not None else "N/A"
-
-            line = f"- {day_name}({_to_mmdd_weekday(di.d)[:5]})：{icon} 氣溫 {tmin}-{tmax}°C / 體感 {fd}-{fn}°C / 降雨 {pop}"
-            if di.desc:
-                # 控制摘要長度
-                short = di.desc.strip()
-                if len(short) > 60:
-                    short = short[:60] + "..."
-                line += f"（{short}）"
-            lines.append(line)
-
-        lines.append("")
-        lines.append("💡 貼心提醒")
-        lines.append("1) 以「降雨機率」作為通勤決策參考，雨天請穿著雨衣並注意視線。")
-        lines.append("2) 風速/陣風升高時，高架、橋面、路口與大型車旁邊請降低速度。")
-        lines.append("3) 體感溫度較低時，請注意手套與保暖層，避免受寒。")
-
-        output_path.write_text("\n".join(lines), encoding="utf-8")
-        logger.info(f"文字報告已生成：{output_path}")
-
-
-# ==========================================
 # 主流程
 # ==========================================
 
@@ -1905,7 +1582,6 @@ def main() -> None:
     logger.info("=" * 60)
 
     cfg = Config.load_from_yaml(CONFIG_PATH)
-    setup_font(cfg)
 
     env_settings = load_cwa_env_settings(ENV_PATH)
     api_key = env_settings.get("CWA_AUTHORIZATION", "").strip()
@@ -2078,7 +1754,7 @@ def main() -> None:
             for town in cfg.townships
         }
 
-    # 決定圖表標題（反映實際使用的資料來源）
+    # 決定圖表顯示的資料來源
     using_cwa = data_071 is not None
     using_om = bool(open_meteo_weekly)
     if using_cwa and using_om:
@@ -2098,19 +1774,20 @@ def main() -> None:
     if not daily:
         raise RuntimeError(f"未取得 {primary} 的每日預報資料，請檢查 LocationName 是否正確")
 
-    days = [_to_mmdd_weekday(x.d) for x in daily]
-    conditions = [x.condition for x in daily]
-    tmax = [x.tmax for x in daily]
-    tmin = [x.tmin for x in daily]
-    day_feels = [x.feel_day for x in daily]
-    night_feels = [x.feel_night for x in daily]
-    rain_probs = [x.pop for x in daily]
-    humidities = [x.humidity for x in daily]
-    chart_title = f"{len(daily)} 天天氣預報 ({chart_source})"
+    if __package__:
+        from .report_image import render_dashboard
+    else:
+        from report_image import render_dashboard
 
-    # 圖表
-    img_path = OUTPUT_DIR / "weather_report.png"
-    generate_image_report(img_path, days, tmax, tmin, day_feels, night_feels, conditions, rain_probs, humidities, title=chart_title)
+    render_dashboard(
+        OUTPUT_DIR / "weather_report.png",
+        daily,
+        location=f"{cfg.city} {primary}",
+        source=chart_source,
+        as_of=date.today(),
+        font_path=cfg.font_path,
+        fallback_fonts=cfg.fallback_fonts,
+    )
 
     # 文字（每個鄉鎮一份；同名覆蓋可以自行改檔名）
     for town in cfg.townships:

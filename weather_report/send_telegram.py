@@ -1,9 +1,10 @@
-"""依 config/telegram_send_list.yaml 發送每日天氣報告給已啟用的收件人。
+"""依收件設定將指定的天氣報告發送到 Telegram。
 
-Bot Token 優先從環境變數讀取，預設備用來源為 telegram_bot.env。
-每日預設只傳送天氣圖表。設定為 text 的報告可用 HTML 文字傳送，長文字會拆成多則。
-執行方式：python -m weather_report.send_telegram
-可加 --dry-run 檢查設定與報告檔案。
+這是 `python -m weather_report` 的第二步，也可用
+`python -m weather_report.send_telegram` 單獨執行。預設讀取
+`config/telegram_send_list.yaml` 的收件人與報告清單，Bot Token 優先取自環境變數。
+依報告類型格式化文字或準備圖片、文件，再交由 `telegram_client.py` 發送。
+執行時加上 `--dry-run` 可檢查設定與報告檔案而略過 Telegram API 呼叫。
 """
 
 import argparse

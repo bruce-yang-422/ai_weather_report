@@ -2,7 +2,7 @@
 
 [![GitHub license](https://img.shields.io/github/license/bruce-yang-422/ai_weather_report)](LICENSE)
 [![GitHub last commit](https://img.shields.io/github/last-commit/bruce-yang-422/ai_weather_report)](https://github.com/bruce-yang-422/ai_weather_report/commits/main)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
 
 同時整合**中央氣象署（CWA）**與**Open-Meteo**兩個資料來源，交叉比對合併後產出圖表與文字報告，針對機車通勤族設計。
 
@@ -10,12 +10,11 @@
 
 ## 功能特色
 
-- **雙資料源合併**：Python 版依日期合併 CWA 與 Open-Meteo，最多提供含今天在內的 10 天預報。超出 CWA 一週涵蓋範圍的日期由 Open-Meteo 提供。
-- **多區域同時查詢**：可設定多個行政區（如蘆洲區、泰山區），各自產出獨立報告
-- **進階體感溫度**：日間 / 夜間分開估算，融合官方體感、Open-Meteo、露點、濕度、風速、日照、雲量、地表溫度、陰影估算、MRT、熱指數與風寒修正
-- **圖像化天氣報表**：氣溫折線與降雨機率長條雙軸圖（`weather_report.png`）
-- **文字報告**：逐區天氣日報，含今日概況、後續預報與機車通勤提醒
-- **API 金鑰保護**：CWA 憑證存於 `cwa_api.env`，已列入 `.gitignore` 不會上傳 GitHub
+- **雙資料源合併**　依日期整合 CWA 與 Open-Meteo。Python 版最多 10 天，C# 版可設定 3 至 15 天，兩者都包含今天。
+- **多區域預報**　Python 版產生第一個設定地區的圖表與各區文字日報，C# 版可為每個地區產生圖表與文字日報。
+- **天氣儀表板**　今日／明日天氣卡依天況選用 SVG，氣溫與降雨趨勢共用日期與星期，下方列出逐日明細。
+- **體感溫度**　報告分別呈現日間與夜間體感。Python 版使用兩個來源的體感、風速、濕度、日照等資料估算。
+- **自動發送**　支援 Telegram 收件清單與 Windows 排程。
 
 ---
 
@@ -37,11 +36,14 @@ ai_weather_report/
 
 ## 環境需求
 
-- Python 3.10+
+Python 版需要 Python 3.11 以上。在 Windows 專案根目錄建立虛擬環境並安裝套件。
 
-```bash
-pip install -r requirements.txt
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
+
+C# 單檔版可直接使用 `release/WeatherReport.exe`。只有從原始碼重新封裝時需要 .NET 10 SDK。
 
 ---
 
@@ -53,7 +55,7 @@ pip install -r requirements.txt
 
 ```env
 CWA_AUTHORIZATION=CWA-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-CWA_SKIP_SSL_VERIFY=true   # 若遇到 SSL 驗證失敗可啟用
+# CWA_SKIP_SSL_VERIFY=true
 ```
 
 > API 金鑰可至 [CWA 開放資料平台](https://opendata.cwa.gov.tw/) 免費申請。
@@ -100,27 +102,73 @@ dotnet publish .\src\WeatherReport\WeatherReport.csproj -c Release -r win-x64 --
 
 側欄底部的太陽或月亮圖示可切換亮色與暗色，選擇會保存。底部狀態列用綠色表示就緒或完成、黃色表示處理中或需要確認、紅色表示操作失敗，並附文字說明。
 
+關閉視窗時，桌面版預設縮到 Windows 工作列通知區。點通知區圖示可重新開啟，右鍵選「離開程式」可結束。可在「一般設定」關閉此功能。Windows 工作排程仍會獨立執行。
+
 設定保存在 `%LOCALAPPDATA%\WeatherReport.CSharp\settings.sqlite`。首頁的「開啟報告資料夾」會開啟同一資料夾下的 `output`，其中有圖表、文字、CSV 和快取。請將 EXE 放在固定位置再啟用排程。匯入會更新同名設定並保留其他欄位。CSV 以 UTF-8 BOM 輸出，可用 Excel 開啟。表頭和固定值使用英文，例如 `recipient_type`、`person`、`group`，地名和自訂名稱保留原文。匯入請使用新版 CSV 或 JSON 設定檔。SQLite 內的憑證是明文，匯出時預設排除 API Key 和 Bot Token。
 
-C# 版重新實作中央氣象署與 Open-Meteo 預報、輸出與 Telegram 圖片發送。圖表版面參考 Python 版，體感合併算法與 CSV 欄位仍有差異。原有 Python 版仍可獨立執行。
+C# 版的「一般設定」可選擇每份報告的預報天數，包含今天，範圍為 3 至 15 天，預設 7 天。長程日期由 Open-Meteo 補齊，資料較少時會標示實際取得的天數。此設定以 `forecast_days` 保存在 SQLite，並支援 JSON 與 CSV 匯入／匯出。
+
+每區的圖表存為 `weather_report_<縣市><行政區>.png`。PNG 寬 2160 像素，高度最多 3240 像素。3 至 15 天皆使用同一張趨勢卡，氣溫折線與降雨長條共用日期及星期標示。C# 與 Python 共用天氣代碼對照、配色及 SVG。
+
+C# 報告以今日預報最高氣溫自動選擇主題。今日最高氣溫暫缺時採用舒適配色。
+
+| 今日最高氣溫 | 主題 |
+| --- | --- |
+| 低於 5°C | 末世冰霜，冰脊 SVG 橫幅 |
+| 5°C 至 12°C | 寒冷 |
+| 超過 12°C、未滿 26°C | 舒適 |
+| 26°C 至未滿 32°C | 炎熱 |
+| 32°C 至 38°C | 酷熱 |
+| 高於 38°C | 末世焦土，日蝕 SVG 橫幅 |
+
+也可從 PowerShell 使用命令列。`--generate` 只產出報告，`--offline` 從本機快取產出報告，`--run` 則產出報告並發送 Telegram。
+
+```powershell
+.\release\WeatherReport.exe --generate
+```
 
 ### Python 版
 
-在專案根目錄執行 `python -m weather_report` 可依序產生並發送報告。
+#### 執行流程
 
-更新目錄樹可執行 `python -X utf8 tools/generate_project_tree.py`。
-
-在 `config/telegram_send_list.yaml` 填入收件人的 `chat_id`，以 `active: true` 啟用。Bot Token 可設為環境變數 `TELEGRAM_BOT_TOKEN`，或填入專案根目錄的 `telegram_bot.env`。名單和憑證檔都由 Git 忽略。
+在專案根目錄執行完整流程。
 
 ```bash
-python -m weather_report.send_telegram --dry-run
+python -m weather_report
 ```
+
+入口 [`weather_report/__main__.py`](weather_report/__main__.py) 使用同一個 Python 直譯器，在專案根目錄依序啟動兩個模組。
+
+1. `python -m weather_report.generate_report` 依序取得 CWA 三天預報、CWA 一週預報和 Open-Meteo 預報，輸出原始 CSV，依日期合併資料，再產出 PNG 和文字日報。
+2. `python -m weather_report.send_telegram` 讀取 `config/telegram_send_list.yaml`，逐一發送指定的報告檔案給已啟用的收件人。
+
+| 模組 | 工作 |
+| --- | --- |
+| [`generate_report.py`](weather_report/generate_report.py) | 讀取設定、下載與快取、合併預報、輸出 CSV、呼叫報表模組 |
+| [`forecast_data.py`](weather_report/forecast_data.py) | 定義產報與輸出模組共用的每日預報資料 |
+| [`report_image.py`](weather_report/report_image.py) | 選用字型、排版及輸出主地區的 PNG |
+| [`report_text.py`](weather_report/report_text.py) | 格式化並輸出各區的文字日報 |
+| [`weather_conditions.py`](weather_report/weather_conditions.py) | 對照天氣代碼、圖示與配色 |
+| [`send_telegram.py`](weather_report/send_telegram.py) | 選取收件人、讀取檔案及格式化發送內容 |
+| [`telegram_client.py`](weather_report/telegram_client.py) | 呼叫 Telegram Bot API 傳送文字、圖片或文件 |
+
+第一步回傳 `0` 才會進入第二步。任一步驟回傳非零時，入口會停止後續流程並傳回該結束碼。如果產報模組因預報來源暫時無法取得而保留舊報告並正常結束，發送模組仍會讀取收件設定指定的既有檔案。
+
+#### 單獨執行與 Windows 排程
+
+若只需要產出報告，可直接執行產報模組。
 
 ```bash
 python -m weather_report.generate_report
 ```
 
-在 Windows 上手動執行主流程。它會產生報告、發送 Telegram，並在結束後顯示日誌：
+在 `config/telegram_send_list.yaml` 填入收件人的 `chat_id`，以 `active: true` 啟用，並在 `reports` 設定要發送的檔案。Bot Token 可設為環境變數 `TELEGRAM_BOT_TOKEN`，或填入專案根目錄的 `telegram_bot.env`。名單和憑證檔都由 Git 忽略。可先使用 `--dry-run` 檢查設定與檔案。
+
+```bash
+python -m weather_report.send_telegram --dry-run
+```
+
+Windows 手動執行與預設排程都透過 `Invoke-DailyReport.ps1` 呼叫 `.venv` 裡的 `python -m weather_report`。腳本會在結束後顯示日誌。
 
 ```powershell
 .\scripts\windows\Invoke-DailyReport.ps1
@@ -128,16 +176,20 @@ python -m weather_report.generate_report
 
 執行 `.\scripts\windows\Enable-DailyReport.ps1` 開啟每日 08:00 排程，工作不存在時會建立。執行 `.\scripts\windows\Disable-DailyReport.ps1` 暫停排程，手動執行仍可使用。每次執行的日誌存於 `output/scheduled/`。
 
+更新目錄樹可執行 `python -X utf8 tools/generate_project_tree.py`。
+
 執行完成後，`output/` 資料夾會產出：
 
 | 檔案 | 說明 |
 |------|------|
-| `weather_report.png` | 最多 10 天的圖像化天氣報表（850px） |
+| `weather_report.png` | 最多 10 天的天氣儀表板（2160 像素寬） |
 | `weather_analysis_<區名>.txt` | 各區文字日報 |
 | `weather_raw_069.csv` / `weather_raw_071.csv` | CWA 原始資料（寬表） |
 | `weather_raw_069_long.csv` / `weather_raw_071_long.csv` | CWA 原始資料（長表） |
 | `weather_raw_open_meteo.csv` | Open-Meteo 10 天每日資料 |
 | `weather.log` | 執行紀錄（每次覆蓋） |
+
+天氣卡保留中央氣象署的天況描述與 `WeatherCode`。氣象署只提供一般雨況時，會用 Open-Meteo 的 `weather_code` 補充可辨識的雨勢。Open-Meteo 文件列出的每個代碼都有對應的 SVG，包含毛毛雨、小雨、中雨、大雨、劇烈陣雨、凍雨、降雪和冰雹。降雨機率單獨以百分比顯示。 [專案代碼對照](weather_report/weather_conditions.py) · [中央氣象署代碼表](https://opendata.cwa.gov.tw/opendatadoc/MFC/A0012-001.pdf) · [Open-Meteo 天氣代碼](https://open-meteo.com/en/docs#weather-variable-documentation)
 
 ---
 

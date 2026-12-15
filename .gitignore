@@ -217,3 +217,4 @@ __marimo__/
 # Generated weather reports and Windows release binaries
 /output/
 /release/
+/test image/

@@ -140,6 +140,11 @@ internal static class Settings
             values[Recipients.Key] = JsonSerializer.SerializeToElement(Recipients.Parse(recipients));
         if (values.TryGetValue(DailySchedule.Key, out var times))
             values[DailySchedule.Key] = DailySchedule.ToJson(DailySchedule.Parse(times));
+        if (values.TryGetValue(ForecastDays.Key, out var horizon))
+        {
+            if (!ForecastDays.TryParse(horizon.Str(), out int days)) throw new InvalidDataException(ForecastDays.RangeMessage);
+            values[ForecastDays.Key] = JsonSerializer.SerializeToElement(days);
+        }
         return Write(values);
     }
 

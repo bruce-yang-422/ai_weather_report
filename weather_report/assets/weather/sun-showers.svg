@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="136" viewBox="0 0 180 136">
+  <title>晴時短暫陣雨</title>
+  <path d="M22 68c7-27 30-43 57-45" fill="none" stroke="#ECD99C" stroke-width="1.2" stroke-linecap="round" opacity="0.4"/>
+  <g transform="translate(73 48) scale(0.74)">
+  <path d="M0-33v8m0 50v8m-33-33h8m50 0h8M-23-23l5 5m36 36 5 5m0-46-5 5m-36 36-5 5" fill="none" stroke="#FFD38A" stroke-width="3.1" stroke-linecap="round" opacity="1"/>
+  <circle cx="0" cy="0" r="19" fill="#FFD38A"/>
+  <path d="M-9-3a10 10 0 0 1 7-7" fill="none" stroke="#FFF0C6" stroke-width="2.1" stroke-linecap="round" opacity="1"/>
+  </g>
+  <path d="M73 76a12 12 0 0 1 0-24c4 0 7 1 9 3 4-12 15-20 28-20 14 0 24 9 27 20a11 11 0 1 1 2 21Z" fill="#C7E5EB"/>
+  <path d="M0-10C2-6 6-1 6 3a6 6 0 1 1-12 0c0-4 4-9 6-13Z" transform="translate(91 94) rotate(20) scale(0.67)" fill="#91E2FF"/>
+  <path d="M0-10C2-6 6-1 6 3a6 6 0 1 1-12 0c0-4 4-9 6-13Z" transform="translate(123 98) rotate(20) scale(0.85)" fill="#91E2FF"/>
+  <path d="M64 114h26m39-1h17" fill="none" stroke="#A5E2F3" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+</svg>
